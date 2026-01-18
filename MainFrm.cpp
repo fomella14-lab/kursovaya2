@@ -136,7 +136,7 @@ BOOL CMainFrame::OnCreateClient(LPCREATESTRUCT lpcs, CCreateContext* pContext)
 	if (!m_wndSplitter.CreateStatic(this, 1, 2))
 		return FALSE;
 
-	if (!m_wndSplitter.CreateView(0, 0, RUNTIME_CLASS(CMyTree), CSize(260, 100), pContext))
+	if (!m_wndSplitter.CreateView(0, 0, RUNTIME_CLASS(CMyTree), CSize(300, 100), pContext))
 		return FALSE;
 
 	if (!m_wndSplitter.CreateView(0, 1, RUNTIME_CLASS(CPicTree), CSize(100, 100), pContext))

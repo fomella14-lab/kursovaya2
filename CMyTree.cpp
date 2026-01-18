@@ -55,20 +55,17 @@ void CMyTree::OnInitialUpdate()
     tree.SetItemData(hRoot, 0);
 
     
-    HTREEITEM h1 = tree.InsertItem(L"Полумуфта", hRoot);
+    HTREEITEM h1 = tree.InsertItem(L"Гнездо", hRoot);
     tree.SetItemData(h1, 1);
 
-    HTREEITEM h2 = tree.InsertItem(L"Болт по ГОСТ 7796", hRoot);
+    HTREEITEM h2 = tree.InsertItem(L"Нажимная гайка (исп. 1)", hRoot);
     tree.SetItemData(h2, 2);
 
-    HTREEITEM h3 = tree.InsertItem(L"Гайка по ГОСТ 15521", hRoot);
+    HTREEITEM h3 = tree.InsertItem(L"Нажимная гайка (исп. 2)", hRoot);
     tree.SetItemData(h3, 3);
 
-    HTREEITEM h4 = tree.InsertItem(L"Болт по ГОСТ 7817", hRoot);
+    HTREEITEM h4 = tree.InsertItem(L"Шайба", hRoot);
     tree.SetItemData(h4, 4);
-
-    HTREEITEM h5 = tree.InsertItem(L"Шайба по ГОСТ 6402", hRoot);
-    tree.SetItemData(h5, 5);
 
     tree.Expand(hRoot, TVE_EXPAND);
     tree.SelectItem(hRoot);
