@@ -2,9 +2,8 @@
 //
 
 #include "pch.h"
-#include "kursovaya2.h"
 #include "CPicTree.h"
-
+#include "kursovaya2Doc.h"
 
 // CPicTree
 
@@ -27,8 +26,17 @@ END_MESSAGE_MAP()
 
 void CPicTree::OnDraw(CDC* pDC)
 {
-	CDocument* pDoc = GetDocument();
-	// TODO: добавьте код отрисовки
+    CRect rc;
+    GetClientRect(&rc);
+    pDC->FillSolidRect(rc, RGB(255, 255, 255));
+
+    if (m_img.IsNull())
+        return;
+
+    int x = (rc.Width() - m_img.GetWidth()) / 2;
+    int y = (rc.Height() - m_img.GetHeight()) / 2;
+
+    m_img.Draw(*pDC, x, y);
 }
 
 
@@ -50,3 +58,25 @@ void CPicTree::Dump(CDumpContext& dc) const
 
 
 // Обработчики сообщений CPicTree
+
+void CPicTree::OnUpdate(CView* /*pSender*/, LPARAM /*lHint*/, CObject* /*pHint*/)
+{
+    Ckursovaya2Doc* pDoc = (Ckursovaya2Doc*)GetDocument();
+    int id = pDoc->GetSelectedNodeId();
+
+    if (!m_img.IsNull())
+        m_img.Destroy();
+
+    CString path;
+
+    if (id == 0) path = L"res\\sborka.png";
+    else if (id == 1) path = L"res\\gnezdo.png";
+    else if (id == 2) path = L"res\\gaika1.png";
+    else if (id == 3) path = L"res\\gaika2.png";
+    else path = L"res\\shaiba.png";
+
+    if (!path.IsEmpty())
+        m_img.Load(path);
+
+    Invalidate();
+}

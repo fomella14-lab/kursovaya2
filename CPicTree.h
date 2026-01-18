@@ -6,7 +6,8 @@
 class CPicTree : public CView
 {
 	DECLARE_DYNCREATE(CPicTree)
-
+private:
+	CImage m_img;
 protected:
 	CPicTree();           // защищенный конструктор, используемый при динамическом создании
 	virtual ~CPicTree();
@@ -22,6 +23,7 @@ public:
 
 protected:
 	DECLARE_MESSAGE_MAP()
+	virtual void OnUpdate(CView* /*pSender*/, LPARAM /*lHint*/, CObject* /*pHint*/);
 };
 
 

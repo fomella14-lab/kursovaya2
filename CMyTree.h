@@ -11,6 +11,7 @@ protected:
 	CMyTree();           // защищенный конструктор, используемый при динамическом создании
 	virtual ~CMyTree();
 
+
 public:
 #ifdef _DEBUG
 	virtual void AssertValid() const;
@@ -23,6 +24,7 @@ protected:
 	DECLARE_MESSAGE_MAP()
 public:
 	virtual void OnInitialUpdate();
+	afx_msg void OnTvnSelchanged(NMHDR* pNMHDR, LRESULT* pResult);
 };
 
 

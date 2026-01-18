@@ -17,8 +17,8 @@ public:
 
 // Операции
 public:
-	void SetSelectedNodeId(int id) { m_selectedNodeId = id; UpdateAllViews(nullptr); }
-	int  GetSelectedNodeId() const { return m_selectedNodeId; }
+	void SetSelectedNodeId(int id);
+	int  GetSelectedNodeId() const;
 private:
 	int m_selectedNodeId = 0;
 // Переопределение

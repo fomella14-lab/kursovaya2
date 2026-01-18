@@ -136,3 +136,13 @@ void Ckursovaya2Doc::Dump(CDumpContext& dc) const
 
 
 // Команды Ckursovaya2Doc
+void Ckursovaya2Doc::SetSelectedNodeId(int id) 
+{
+	m_selectedNodeId = id;
+	UpdateAllViews(NULL);
+}
+
+int Ckursovaya2Doc::GetSelectedNodeId() const
+{
+	return m_selectedNodeId;
+}

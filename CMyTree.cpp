@@ -3,7 +3,7 @@
 
 #include "pch.h"
 #include "CMyTree.h"
-
+#include "kursovaya2Doc.h"
 
 
 // CMyTree
@@ -20,6 +20,7 @@ CMyTree::~CMyTree()
 }
 
 BEGIN_MESSAGE_MAP(CMyTree, CTreeView)
+    ON_NOTIFY_REFLECT(TVN_SELCHANGED, &CMyTree::OnTvnSelchanged)
 END_MESSAGE_MAP()
 
 
@@ -69,4 +70,17 @@ void CMyTree::OnInitialUpdate()
 
     tree.Expand(hRoot, TVE_EXPAND);
     tree.SelectItem(hRoot);
+}
+
+void CMyTree::OnTvnSelchanged(NMHDR* pNMHDR, LRESULT* pResult)
+{
+    LPNMTREEVIEW pTV = (LPNMTREEVIEW)pNMHDR;
+
+    HTREEITEM hItem = pTV->itemNew.hItem;
+    DWORD_PTR id = GetTreeCtrl().GetItemData(hItem);
+
+    Ckursovaya2Doc* pDoc = (Ckursovaya2Doc*)GetDocument();
+    pDoc->SetSelectedNodeId((int)id);
+
+    *pResult = 0;
 }
