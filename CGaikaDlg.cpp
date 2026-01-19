@@ -13,7 +13,7 @@ IMPLEMENT_DYNAMIC(CGaikaDlg, CDialogEx)
 
 CGaikaDlg::CGaikaDlg(CWnd* pParent /*=nullptr*/)
 	: CDialogEx(IDD_GAIKA_DLG, pParent)
-	, m_isp(0)
+    , m_exec(1)
     , m_d(10)
 {
 
@@ -26,7 +26,6 @@ CGaikaDlg::~CGaikaDlg()
 void CGaikaDlg::DoDataExchange(CDataExchange* pDX)
 {
 	CDialogEx::DoDataExchange(pDX);
-	DDX_Radio(pDX, IDC_RADIO1, m_isp);
 	DDX_Control(pDX, IDC_COMBO1, m_combo_d);
 	DDX_Control(pDX, IDC_LIST1, m_listParams);
 }
@@ -57,8 +56,7 @@ BOOL CGaikaDlg::OnInitDialog()
     m_combo_d.AddString(L"60");
     m_combo_d.AddString(L"80");
 
-    // 2. Применяем значение radio-кнопок (m_isp)
-    UpdateData(FALSE);
+    
 
     // 3. Выбираем в ComboBox значение m_d
     CString s;
@@ -98,7 +96,7 @@ void CGaikaDlg::FillParamsList()
     line.Format(L"d = %d", d);
     m_listParams.AddString(line);
 
-    if (m_isp == 0)
+    if (m_exec == 1)
         m_listParams.AddString(L"Исполнение: 1");
     else
         m_listParams.AddString(L"Исполнение: 2");
@@ -111,8 +109,6 @@ void CGaikaDlg::FillParamsList()
 
 void CGaikaDlg::OnBnClickedOk()
 {
-    // обновить m_isp (radio) из диалога
-    UpdateData(TRUE);
 
     // считать d из ComboBox
     int sel = m_combo_d.GetCurSel();

@@ -106,12 +106,12 @@ void CMyTree::OnNMDblclk(NMHDR* pNMHDR, LRESULT* pResult)
 
         if (id == 2)
         {
-            dlg.m_isp = 0;                 // исполнение 1
+            dlg.m_exec = 1;
             dlg.m_d = pDoc->m_gaika1_d;
         }
         else
         {
-            dlg.m_isp = 1;                 // исполнение 2
+            dlg.m_exec = 2;
             dlg.m_d = pDoc->m_gaika2_d;
         }
         ASSERT(AfxGetResourceHandle() != NULL);

@@ -24,7 +24,7 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 public:
-	int m_isp;
+	int m_exec;
 	int m_d;
 	CComboBox m_combo_d;
 	CListBox m_listParams;

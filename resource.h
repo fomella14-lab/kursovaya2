@@ -7,10 +7,8 @@
 #define IDR_MAINFRAME                   128
 #define IDR_kursovaya2TYPE              130
 #define IDD_GAIKA_DLG                   310
-#define IDC_RADIO1                      1001
 #define IDC_RADIO2                      1002
 #define IDC_COMBO1                      1003
-#define IDC_EDIT2                       1004
 #define IDC_LIST1                       1005
 #define ID_OPEN_KOMPAS_TEST             32771
 
