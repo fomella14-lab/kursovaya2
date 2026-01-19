@@ -146,3 +146,4 @@ int Ckursovaya2Doc::GetSelectedNodeId() const
 {
 	return m_selectedNodeId;
 }
+

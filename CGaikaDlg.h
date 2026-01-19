@@ -1,0 +1,37 @@
+﻿#pragma once
+#include "afxdialogex.h"
+
+
+// Диалоговое окно CGaikaDlg
+
+class CGaikaDlg : public CDialogEx
+{
+	DECLARE_DYNAMIC(CGaikaDlg)
+
+public:
+	CGaikaDlg(CWnd* pParent = nullptr);   // стандартный конструктор
+	virtual ~CGaikaDlg();
+
+// Данные диалогового окна
+#ifdef AFX_DESIGN_TIME
+	enum { IDD = IDD_GAIKA_DLG };
+#endif
+
+protected:
+	virtual void DoDataExchange(CDataExchange* pDX);    // поддержка DDX/DDV
+
+	BOOL OnInitDialog();
+
+	DECLARE_MESSAGE_MAP()
+public:
+	int m_isp;
+	int m_d;
+	CComboBox m_combo_d;
+	CListBox m_listParams;
+	
+private:
+	void FillParamsList();
+public:
+	afx_msg void OnBnClickedOk();
+	afx_msg void OnCbnSelchangeCombo1();
+};

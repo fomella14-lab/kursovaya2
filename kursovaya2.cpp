@@ -13,6 +13,7 @@
 #include "kursovaya2Doc.h"
 #include "kursovaya2View.h"
 #include <iostream>
+#include "CGaikaDlg.h"
 
 
 #ifdef _DEBUG
@@ -163,6 +164,7 @@ protected:
 // Реализация
 protected:
 	DECLARE_MESSAGE_MAP()
+
 };
 
 CAboutDlg::CAboutDlg() noexcept : CDialogEx(IDD_ABOUTBOX)
@@ -214,3 +216,5 @@ int main() {
 	CoUninitialize();
 	return 0;
 }
+
+

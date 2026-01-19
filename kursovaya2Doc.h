@@ -19,6 +19,9 @@ public:
 public:
 	void SetSelectedNodeId(int id);
 	int  GetSelectedNodeId() const;
+
+	int m_gaika1_d;
+	int m_gaika2_d;
 private:
 	int m_selectedNodeId = 0;
 // Переопределение

@@ -184,6 +184,7 @@
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="CGaikaDlg.h" />
     <ClInclude Include="CMyTree.h" />
     <ClInclude Include="CPicTree.h" />
     <ClInclude Include="framework.h" />
@@ -196,6 +197,7 @@
     <ClInclude Include="targetver.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="CGaikaDlg.cpp" />
     <ClCompile Include="CMyTree.cpp" />
     <ClCompile Include="CPicTree.cpp" />
     <ClCompile Include="kursovaya2.cpp" />

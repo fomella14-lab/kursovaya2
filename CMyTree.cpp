@@ -4,7 +4,7 @@
 #include "pch.h"
 #include "CMyTree.h"
 #include "kursovaya2Doc.h"
-
+#include "CGaikaDlg.h"
 
 // CMyTree
 
@@ -21,6 +21,7 @@ CMyTree::~CMyTree()
 
 BEGIN_MESSAGE_MAP(CMyTree, CTreeView)
     ON_NOTIFY_REFLECT(TVN_SELCHANGED, &CMyTree::OnTvnSelchanged)
+    ON_NOTIFY_REFLECT(NM_DBLCLK, &CMyTree::OnNMDblclk)
 END_MESSAGE_MAP()
 
 
@@ -81,6 +82,49 @@ void CMyTree::OnTvnSelchanged(NMHDR* pNMHDR, LRESULT* pResult)
 
     Ckursovaya2Doc* pDoc = (Ckursovaya2Doc*)GetDocument();
     pDoc->SetSelectedNodeId((int)id);
+
+    *pResult = 0;
+}
+
+void CMyTree::OnNMDblclk(NMHDR* pNMHDR, LRESULT* pResult)
+{
+    // Получаем выбранный элемент дерева
+    HTREEITEM hItem = GetTreeCtrl().GetSelectedItem();
+    if (hItem == NULL)
+    {
+        *pResult = 0;
+        return;
+    }
+
+    DWORD_PTR id = GetTreeCtrl().GetItemData(hItem);
+
+    // Нас интересуют только гайки: id = 2 и id = 3
+    if (id == 2 || id == 3)
+    {
+        Ckursovaya2Doc* pDoc = (Ckursovaya2Doc*)GetDocument();
+        CGaikaDlg dlg;
+
+        if (id == 2)
+        {
+            dlg.m_isp = 0;                 // исполнение 1
+            dlg.m_d = pDoc->m_gaika1_d;
+        }
+        else
+        {
+            dlg.m_isp = 1;                 // исполнение 2
+            dlg.m_d = pDoc->m_gaika2_d;
+        }
+        ASSERT(AfxGetResourceHandle() != NULL);
+        if (dlg.DoModal() == IDOK)
+        {
+            if (id == 2)
+                pDoc->m_gaika1_d = dlg.m_d;
+            else
+                pDoc->m_gaika2_d = dlg.m_d;
+
+            pDoc->UpdateAllViews(NULL);
+        }
+    }
 
     *pResult = 0;
 }
