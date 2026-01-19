@@ -26,11 +26,20 @@ protected:
 public:
 	int m_exec;
 	int m_d;
+
+	CString m_thread; 
+	double m_D;
+	double m_s;
+	double m_l;
+
 	CComboBox m_combo_d;
 	CListBox m_listParams;
 	
 private:
 	void FillParamsList();
+
+	bool ApplyTableCommon(); // находит резьбу, D, s, и ОБА l (или одно l)
+
 public:
 	afx_msg void OnBnClickedOk();
 	afx_msg void OnCbnSelchangeCombo1();

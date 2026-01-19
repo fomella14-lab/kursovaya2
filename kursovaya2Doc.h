@@ -4,7 +4,14 @@
 
 
 #pragma once
-
+struct GaikaParams
+{
+	int d;
+	CString thread; // обозначение резьбы
+	double D;
+	double s;
+	double l;
+};
 
 class Ckursovaya2Doc : public CDocument
 {
@@ -22,6 +29,10 @@ public:
 
 	int m_gaika1_d;
 	int m_gaika2_d;
+
+	GaikaParams m_gaika1; // исполнение 1
+	GaikaParams m_gaika2; // исполнение 2
+
 private:
 	int m_selectedNodeId = 0;
 // Переопределение
@@ -52,3 +63,5 @@ protected:
 	void SetSearchContent(const CString& value);
 #endif // SHARED_HANDLERS
 };
+
+

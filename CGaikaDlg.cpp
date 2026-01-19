@@ -76,47 +76,58 @@ BOOL CGaikaDlg::OnInitDialog()
 
 void CGaikaDlg::FillParamsList()
 {
-    // 1) Узнать выбранный d из ComboBox
+    // Считать выбранный d из ComboBox
     int sel = m_combo_d.GetCurSel();
     if (sel < 0)
         return;
 
     CString text;
     m_combo_d.GetLBText(sel, text);
+    m_d = _wtoi(text);
 
-    int d = _wtoi(text); // перевести "20" -> 20
-
-    // 2) Очистить ListBox и заполнить параметрами
     m_listParams.ResetContent();
 
-    // Здесь мы пока выводим “примерные строки”.
-    // Позже мы подставим точные значения из таблицы для исп.1 и исп.2
+    if (!ApplyTableCommon())
+    {
+        m_listParams.AddString(L"Нет данных для выбранного d");
+        return;
+    }
+
     CString line;
 
-    line.Format(L"d = %d", d);
+    line.Format(L"Исполнение: %d", m_exec);
     m_listParams.AddString(line);
 
-    if (m_exec == 1)
-        m_listParams.AddString(L"Исполнение: 1");
-    else
-        m_listParams.AddString(L"Исполнение: 2");
+    line.Format(L"d = %d", m_d);
+    m_listParams.AddString(line);
 
-    // Пример дополнительных параметров (позже заменим на реальные из таблиц)
-    m_listParams.AddString(L"D = ...");
-    m_listParams.AddString(L"s = ...");
-    m_listParams.AddString(L"l = ...");
+    line.Format(L"Обозначение резьбы: %s", (LPCTSTR)m_thread);
+    m_listParams.AddString(line);
+
+    line.Format(L"D = %.1f", m_D);
+    m_listParams.AddString(line);
+
+    line.Format(L"s = %.1f", m_s);
+    m_listParams.AddString(line);
+
+    line.Format(L"l = %.1f", m_l);
+    m_listParams.AddString(line);
 }
 
 void CGaikaDlg::OnBnClickedOk()
 {
-
-    // считать d из ComboBox
     int sel = m_combo_d.GetCurSel();
     if (sel >= 0)
     {
         CString text;
         m_combo_d.GetLBText(sel, text);
         m_d = _wtoi(text);
+    }
+
+    if (!ApplyTableCommon())
+    {
+        AfxMessageBox(L"Нет данных таблицы для выбранного d.");
+        return;
     }
 
     CDialogEx::OnOK();
@@ -126,4 +137,35 @@ void CGaikaDlg::OnBnClickedOk()
 void CGaikaDlg::OnCbnSelchangeCombo1()
 {
     FillParamsList();
+}
+
+bool CGaikaDlg::ApplyTableCommon()
+{
+    // По m_d заполняем: m_thread, m_D, m_s, а m_l берём по m_exec (1/2)
+    // Если d не найден — return false
+
+    double l1 = 0.0;
+    double l2 = 0.0;
+
+    switch (m_d)
+    {
+    case 10: m_thread = L"M16×1";   m_D = 21.9;  m_s = 19;  l1 = 17; l2 = 21; break;
+    case 14: m_thread = L"M20×1";   m_D = 25.4;  m_s = 22;  l1 = 19; l2 = 23; break;
+    case 20: m_thread = L"M27×1,5"; m_D = 36.9;  m_s = 32;  l1 = 23; l2 = 28; break;
+    case 25: m_thread = L"M33×1,5"; m_D = 41.6;  m_s = 36;  l1 = 23; l2 = 28; break;
+    case 32: m_thread = L"M42×2";   m_D = 53.0;  m_s = 46;  l1 = 32; l2 = 37; break;
+    case 40: m_thread = L"M52×2";   m_D = 63.5;  m_s = 55;  l1 = 34; l2 = 41; break;
+    case 45: m_thread = L"M60×3";   m_D = 75.0;  m_s = 65;  l1 = 37; l2 = 46; break;
+    case 60: m_thread = L"M76×3";   m_D = 92.4;  m_s = 80;  l1 = 40; l2 = 49; break;
+    case 80: m_thread = L"M90×3";   m_D = 103.9; m_s = 90;  l1 = 41; l2 = 50; break;
+    default:
+        return false;
+    }
+
+    if (m_exec == 1)
+        m_l = l1;
+    else
+        m_l = l2;
+
+    return true;
 }
