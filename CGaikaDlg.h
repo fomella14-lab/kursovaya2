@@ -30,7 +30,7 @@ public:
 	CString m_thread; 
 	double m_D;
 	double m_s;
-	double m_l;
+	int m_l;
 	int m_m;
 
 	CComboBox m_combo_d;

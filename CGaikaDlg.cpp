@@ -111,7 +111,7 @@ void CGaikaDlg::FillParamsList()
     line.Format(L"s = %.1f", m_s);
     m_listParams.AddString(line);
 
-    line.Format(L"l = %.1f", m_l);
+    line.Format(L"l = %.1d", m_l);
     m_listParams.AddString(line);
 }
 
@@ -150,15 +150,15 @@ bool CGaikaDlg::ApplyTableCommon()
 
     switch (m_d)
     {
-    case 10: m_thread = L"M16×1";   m_m = 16; m_D = 21.9;  m_s = 19; l1 = 17; l2 = 21; break;
-    case 14: m_thread = L"M20×1";   m_m = 20; m_D = 25.4;  m_s = 22; l1 = 19; l2 = 23; break;
-    case 20: m_thread = L"M27×1,5"; m_m = 27; m_D = 36.9;  m_s = 32; l1 = 23; l2 = 28; break;
-    case 25: m_thread = L"M33×1,5"; m_m = 33; m_D = 41.6;  m_s = 36; l1 = 23; l2 = 28; break;
-    case 32: m_thread = L"M42×2";   m_m = 42; m_D = 53.0;  m_s = 46; l1 = 32; l2 = 37; break;
-    case 40: m_thread = L"M52×2";   m_m = 52; m_D = 63.5;  m_s = 55; l1 = 34; l2 = 41; break;
-    case 45: m_thread = L"M60×3";   m_m = 60; m_D = 75.0;  m_s = 65; l1 = 37; l2 = 46; break;
-    case 60: m_thread = L"M76×3";   m_m = 76; m_D = 92.4;  m_s = 80; l1 = 40; l2 = 49; break;
-    case 80: m_thread = L"M90×3";   m_m = 90; m_D = 103.9; m_s = 90; l1 = 41; l2 = 50; break;
+    case 10: m_thread = L"M16x1";   m_m = 16; m_D = 21.9;  m_s = 19; l1 = 17; l2 = 21; break;
+    case 14: m_thread = L"M20x1";   m_m = 20; m_D = 25.4;  m_s = 22; l1 = 19; l2 = 23; break;
+    case 20: m_thread = L"M27x1,5"; m_m = 27; m_D = 36.9;  m_s = 32; l1 = 23; l2 = 28; break;
+    case 25: m_thread = L"M33x1,5"; m_m = 33; m_D = 41.6;  m_s = 36; l1 = 23; l2 = 28; break;
+    case 32: m_thread = L"M42x2";   m_m = 42; m_D = 53.0;  m_s = 46; l1 = 32; l2 = 37; break;
+    case 40: m_thread = L"M52x2";   m_m = 52; m_D = 63.5;  m_s = 55; l1 = 34; l2 = 41; break;
+    case 45: m_thread = L"M60x3";   m_m = 60; m_D = 75.0;  m_s = 65; l1 = 37; l2 = 46; break;
+    case 60: m_thread = L"M76x3";   m_m = 76; m_D = 92.4;  m_s = 80; l1 = 40; l2 = 49; break;
+    case 80: m_thread = L"M90x3";   m_m = 90; m_D = 103.9; m_s = 90; l1 = 41; l2 = 50; break;
     default:
         return false;
     }

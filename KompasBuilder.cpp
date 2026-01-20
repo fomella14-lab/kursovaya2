@@ -1,14 +1,74 @@
-#include "pch.h"
+п»ї#include "pch.h"
 #include "KompasBuilder.h"
 #include <cmath>
+static bool TryAddThreadOnCircularEdge(ksPartPtr part, ksEntityPtr edgeEntity,
+    double length, double diam, double pitch)
+{
+    if (part == nullptr || edgeEntity == nullptr) return false;
 
+    ksEdgeDefinitionPtr ed = edgeEntity->GetDefinition();
+    if (ed == nullptr) return false;
+    if (!ed->IsCircle()) return false;
+
+    // РґРІРµ СЃРѕСЃРµРґРЅРёРµ РіСЂР°РЅРё Сѓ СЂРµР±СЂР°
+    IDispatchPtr facePlus = ed->GetAdjacentFace(VARIANT_TRUE);
+    IDispatchPtr faceMinus = ed->GetAdjacentFace(VARIANT_FALSE);
+    if (facePlus == nullptr || faceMinus == nullptr)
+        return false;
+
+    ksEntityPtr threadEnt = part->NewEntity(o3d_thread);
+    if (threadEnt == nullptr) return false;
+
+    ksThreadDefinitionPtr thDef = threadEnt->GetDefinition();
+    if (thDef == nullptr) return false;
+
+    // Р±Р°Р·РѕРІС‹Р№ РѕР±СЉРµРєС‚ вЂ” СЂРµР±СЂРѕ
+    if (!thDef->SetBaseObject(edgeEntity))
+        return false;
+
+    // СЃРєР°Р¶РµРј KOMPAS-Сѓ С‡С‚Рѕ РјС‹ СЏРІРЅРѕ Р·Р°РґР°С‘Рј РіСЂР°РЅРё РЅР°С‡Р°Р»Р°/РєРѕРЅС†Р°
+    thDef->PutfaceValue(VARIANT_TRUE);
+    thDef->SetFaceBegin(facePlus);
+    thDef->SetFaceEnd(faceMinus);
+
+    // РїР°СЂР°РјРµС‚СЂС‹ СЂРµР·СЊР±С‹
+    thDef->PutautoDefinDr(VARIANT_FALSE);
+    thDef->Putdr(diam);
+    thDef->Putp(pitch);
+    thDef->Putlength(length);
+
+    // РїСЂРѕР±СѓРµРј СЃРѕР·РґР°С‚СЊ
+    return threadEnt->Create() ? true : false;
+}
+
+static bool ParseThreadMetric(const CString& thread, double& outDiam, double& outPitch)
+{
+    CString t = thread;
+    t.Trim();
+
+
+    // РѕР¶РёРґР°РµРј "M16x1" РёР»Рё "M16x1.5"
+    if (t.IsEmpty()) return false;
+    if (t[0] != L'M' && t[0] != L'm') return false;
+
+    int posX = t.Find(L'x');
+    if (posX < 0) return false;
+
+    CString sD = t.Mid(1, posX - 1);
+    CString sP = t.Mid(posX + 1);
+
+    outDiam = _wtof(sD);
+    outPitch = _wtof(sP);
+
+    return (outDiam > 0.0 && outPitch > 0.0);
+}
 
 static void DrawHexagon2D(ksDocument2DPtr doc2d, double D)
 {
-    // Правильный шестиугольник через радиус описанной окружности R = D/2
+    // РџСЂР°РІРёР»СЊРЅС‹Р№ С€РµСЃС‚РёСѓРіРѕР»СЊРЅРёРє С‡РµСЂРµР· СЂР°РґРёСѓСЃ РѕРїРёСЃР°РЅРЅРѕР№ РѕРєСЂСѓР¶РЅРѕСЃС‚Рё R = D/2
     const double R = D * 0.5;
 
-    // Повернём на 30°, чтобы были “плоские грани” горизонтально (как у гайки)
+    // РџРѕРІРµСЂРЅС‘Рј РЅР° 30В°, С‡С‚РѕР±С‹ Р±С‹Р»Рё вЂњРїР»РѕСЃРєРёРµ РіСЂР°РЅРёвЂќ РіРѕСЂРёР·РѕРЅС‚Р°Р»СЊРЅРѕ (РєР°Рє Сѓ РіР°Р№РєРё)
     const double a0 = 30.0 * 3.14159265358979323846 / 180.0;
 
     double x[6], y[6];
@@ -19,7 +79,7 @@ static void DrawHexagon2D(ksDocument2DPtr doc2d, double D)
         y[i] = R * std::sin(a);
     }
 
-    // 6 отрезков
+    // 6 РѕС‚СЂРµР·РєРѕРІ
     for (int i = 0; i < 6; ++i)
     {
         int j = (i + 1) % 6;
@@ -51,6 +111,65 @@ static bool CreateSketchOnPlane(ksPartPtr part, ksEntityPtr plane,
 
     return true;
 }
+static bool AddThreadAutoOnLastCylinder(ksPartPtr part,
+    double length, double diam, double pitch,
+    int skipCircularEdgesFromEnd)
+{
+    ksEntityCollectionPtr edges = part->EntityCollection(o3d_edge);
+    if (edges == nullptr) return false;
+
+    long cnt = edges->GetCount();
+    for (long i = cnt - 1; i >= 0; --i) // РёРґС‘Рј СЃ РєРѕРЅС†Р°
+    {
+        ksEntityPtr e = edges->GetByIndex(i);
+        if (e == nullptr) continue;
+
+        ksEdgeDefinitionPtr ed = e->GetDefinition();
+        if (ed == nullptr) continue;
+
+        if (!ed->IsCircle()) continue;
+
+        // РїСЂРѕРїСѓСЃРєР°РµРј РїРµСЂРІС‹Рµ N РєСЂСѓРіРѕРІС‹С… СЂС‘Р±РµСЂ
+        if (skipCircularEdgesFromEnd > 0)
+        {
+            --skipCircularEdgesFromEnd;
+            continue;
+        }
+
+        // РїС‹С‚Р°РµРјСЃСЏ СЃРѕР·РґР°С‚СЊ СЂРµР·СЊР±Сѓ РЅР° "СЃР»РµРґСѓСЋС‰РµРј" РєСЂСѓРіРѕРІРѕРј СЂРµР±СЂРµ
+        if (TryAddThreadOnCircularEdge(part, e, length, diam, pitch))
+            return true;
+    }
+
+    return false;
+}
+
+
+
+static ksEntityPtr FindLastCircularEdge(ksPartPtr part)
+{
+    ksEntityCollectionPtr edges = part->EntityCollection(o3d_edge);
+    if (edges == nullptr) return nullptr;
+
+    ksEntityPtr lastCircleEdge = nullptr;
+
+    long cnt = edges->GetCount();
+    for (long i = 0; i < cnt; ++i)
+    {
+        ksEntityPtr e = edges->GetByIndex(i);
+        if (e == nullptr) continue;
+
+        ksEdgeDefinitionPtr ed = e->GetDefinition();
+        if (ed == nullptr) continue;
+
+        if (ed->IsCircle())
+            lastCircleEdge = e; // Р·Р°РїРѕРјРёРЅР°РµРј РїРѕСЃР»РµРґРЅРµРµ
+    }
+
+    return lastCircleEdge;
+}
+
+
 
 static bool FinishSketch(ksSketchDefinitionPtr skDef)
 {
@@ -68,8 +187,8 @@ static bool BossExtrude(ksPartPtr part, ksEntityPtr sketch, double depth)
 
     if (!def->SetSketch(sketch)) return false;
 
-    // Выдавить "вперёд" на depth
-    // etBlind должен быть определён после подключения 3D констант
+    // Р’С‹РґР°РІРёС‚СЊ "РІРїРµСЂС‘Рґ" РЅР° depth
+    // etBlind РґРѕР»Р¶РµРЅ Р±С‹С‚СЊ РѕРїСЂРµРґРµР»С‘РЅ РїРѕСЃР»Рµ РїРѕРґРєР»СЋС‡РµРЅРёСЏ 3D РєРѕРЅСЃС‚Р°РЅС‚
     if (!def->SetSideParam(VARIANT_TRUE, etBlind, depth, 0.0, VARIANT_FALSE)) return false;
 
     return boss->Create() ? true : false;
@@ -85,14 +204,14 @@ static bool CutExtrude(ksPartPtr part, ksEntityPtr sketch, double depth)
 
     if (!def->SetSketch(sketch)) return false;
 
-    if (!def->SetSideParam(VARIANT_TRUE, etBlind, depth, 0.0, VARIANT_FALSE)) return false;
+    if (!def->SetSideParam(VARIANT_FALSE, etThroughAll, 0.0, 0.0, VARIANT_FALSE)) return false;
 
     return cut->Create() ? true : false;
 }
 
 static bool CreateOffsetPlaneXOY(ksPartPtr part, double offset, ksEntityPtr& outPlane)
 {
-    // Создаём смещённую плоскость от XOY на offset
+    // РЎРѕР·РґР°С‘Рј СЃРјРµС‰С‘РЅРЅСѓСЋ РїР»РѕСЃРєРѕСЃС‚СЊ РѕС‚ XOY РЅР° offset
     ksEntityPtr basePlane = part->GetDefaultEntity(o3d_planeXOY);
     if (basePlane == nullptr) return false;
 
@@ -104,22 +223,22 @@ static bool CreateOffsetPlaneXOY(ksPartPtr part, double offset, ksEntityPtr& out
 
     if (!def->SetPlane(basePlane)) return false;
 
-    // ВАЖНО: у COM-свойств часто нет оператора "=", используем Put...
-    // В вашей версии названия обычно в стиле Putoffset / Putdirection (как PutVisible)
+    // Р’РђР–РќРћ: Сѓ COM-СЃРІРѕР№СЃС‚РІ С‡Р°СЃС‚Рѕ РЅРµС‚ РѕРїРµСЂР°С‚РѕСЂР° "=", РёСЃРїРѕР»СЊР·СѓРµРј Put...
+    // Р’ РІР°С€РµР№ РІРµСЂСЃРёРё РЅР°Р·РІР°РЅРёСЏ РѕР±С‹С‡РЅРѕ РІ СЃС‚РёР»Рµ Putoffset / Putdirection (РєР°Рє PutVisible)
     def->Putoffset(offset);
     def->Putdirection(VARIANT_TRUE);
 
     return outPlane->Create() ? true : false;
 }
 
-// -------------------- ОСНОВНАЯ ФУНКЦИЯ --------------------
+// -------------------- РћРЎРќРћР’РќРђРЇ Р¤РЈРќРљР¦РРЇ --------------------
 
-bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D, double s, double l)
+bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D, double s, int l)
 {
     HRESULT hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
     bool needUninit = SUCCEEDED(hr);
 
-    // helper для красивого HRESULT
+    // helper РґР»СЏ РєСЂР°СЃРёРІРѕРіРѕ HRESULT
     auto ShowHr = [](LPCWSTR prefix, HRESULT hr)
         {
             CString msg;
@@ -131,7 +250,7 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D,
 
     try
     {
-        // 1) Сначала пытаемся подключиться к уже запущенному KOMPAS
+        // 1) РЎРЅР°С‡Р°Р»Р° РїС‹С‚Р°РµРјСЃСЏ РїРѕРґРєР»СЋС‡РёС‚СЊСЃСЏ Рє СѓР¶Рµ Р·Р°РїСѓС‰РµРЅРЅРѕРјСѓ KOMPAS
         {
             IUnknown* punk = nullptr;
             hr = ::GetActiveObject(CLSID_Application, nullptr, &punk);
@@ -142,13 +261,13 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D,
             }
         }
 
-        // 2) Если не нашли запущенный — запускаем новый
+        // 2) Р•СЃР»Рё РЅРµ РЅР°С€Р»Рё Р·Р°РїСѓС‰РµРЅРЅС‹Р№ вЂ” Р·Р°РїСѓСЃРєР°РµРј РЅРѕРІС‹Р№
         if (kompas == nullptr)
         {
             hr = kompas.CreateInstance(CLSID_Application);
             if (FAILED(hr) || kompas == nullptr)
             {
-                ShowHr(L"Не удалось запустить KOMPAS-3D (CreateInstance).", hr);
+                ShowHr(L"РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РїСѓСЃС‚РёС‚СЊ KOMPAS-3D (CreateInstance).", hr);
                 if (needUninit) CoUninitialize();
                 return false;
             }
@@ -156,19 +275,19 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D,
 
         kompas->PutVisible(VARIANT_TRUE);
 
-        // 3) Получаем объект 3D документа
+        // 3) РџРѕР»СѓС‡Р°РµРј РѕР±СЉРµРєС‚ 3D РґРѕРєСѓРјРµРЅС‚Р°
         ksDocument3DPtr doc3D = kompas->Document3D();
         if (doc3D == nullptr)
         {
-            AfxMessageBox(L"Document3D() вернул NULL.");
+            AfxMessageBox(L"Document3D() РІРµСЂРЅСѓР» NULL.");
             if (needUninit) CoUninitialize();
             return false;
         }
 
-        // 4) Создаём новый 3D документ
+        // 4) РЎРѕР·РґР°С‘Рј РЅРѕРІС‹Р№ 3D РґРѕРєСѓРјРµРЅС‚
         if (!doc3D->Create(VARIANT_FALSE, VARIANT_TRUE))
         {
-            AfxMessageBox(L"doc3D->Create(FALSE, TRUE) вернул FALSE (3D-документ не создан).");
+            AfxMessageBox(L"doc3D->Create(FALSE, TRUE) РІРµСЂРЅСѓР» FALSE (3D-РґРѕРєСѓРјРµРЅС‚ РЅРµ СЃРѕР·РґР°РЅ).");
             if (needUninit) CoUninitialize();
             return false;
         }
@@ -176,31 +295,31 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D,
         ksPartPtr part = doc3D->GetPart(pTop_Part);
         if (part == nullptr)
         {
-            AfxMessageBox(L"GetPart(pTop_Part) вернул NULL.");
+            AfxMessageBox(L"GetPart(pTop_Part) РІРµСЂРЅСѓР» NULL.");
             if (needUninit) CoUninitialize();
             return false;
         }
 
 
-        // -------------------- ШАГИ ПОСТРОЕНИЯ --------------------
+        // -------------------- РЁРђР“Р РџРћРЎРўР РћР•РќРРЇ --------------------
 
-        // Базовая плоскость XOY
+        // Р‘Р°Р·РѕРІР°СЏ РїР»РѕСЃРєРѕСЃС‚СЊ XOY
         ksEntityPtr planeXOY = part->GetDefaultEntity(o3d_planeXOY);
         if (planeXOY == nullptr)
         {
-            AfxMessageBox(L"Не удалось получить плоскость XOY.");
+            AfxMessageBox(L"РќРµ СѓРґР°Р»РѕСЃСЊ РїРѕР»СѓС‡РёС‚СЊ РїР»РѕСЃРєРѕСЃС‚СЊ XOY.");
             if (needUninit) CoUninitialize();
             return false;
         }
 
-        // 1) Эскиз шестигранника на XOY
+        // 1) Р­СЃРєРёР· С€РµСЃС‚РёРіСЂР°РЅРЅРёРєР° РЅР° XOY
         ksEntityPtr sketchHex;
         ksSketchDefinitionPtr skDefHex;
         ksDocument2DPtr doc2dHex;
 
         if (!CreateSketchOnPlane(part, planeXOY, sketchHex, skDefHex, doc2dHex))
         {
-            AfxMessageBox(L"Не удалось создать эскиз шестигранника.");
+            AfxMessageBox(L"РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕР·РґР°С‚СЊ СЌСЃРєРёР· С€РµСЃС‚РёРіСЂР°РЅРЅРёРєР°.");
             if (needUninit) CoUninitialize();
             return false;
         }
@@ -209,37 +328,37 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D,
 
         if (!FinishSketch(skDefHex))
         {
-            AfxMessageBox(L"Не удалось завершить эскиз шестигранника.");
+            AfxMessageBox(L"РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РІРµСЂС€РёС‚СЊ СЌСЃРєРёР· С€РµСЃС‚РёРіСЂР°РЅРЅРёРєР°.");
             if (needUninit) CoUninitialize();
             return false;
         }
 
-        // 2) Выдавливание шестигранника на l*0.3
+        // 2) Р’С‹РґР°РІР»РёРІР°РЅРёРµ С€РµСЃС‚РёРіСЂР°РЅРЅРёРєР° РЅР° l*0.3
         const double depthHex = l * 0.3;
         if (!BossExtrude(part, sketchHex, depthHex))
         {
-            AfxMessageBox(L"Не удалось выдавить шестигранник.");
+            AfxMessageBox(L"РќРµ СѓРґР°Р»РѕСЃСЊ РІС‹РґР°РІРёС‚СЊ С€РµСЃС‚РёРіСЂР°РЅРЅРёРє.");
             if (needUninit) CoUninitialize();
             return false;
         }
 
-        // 3) Смещённая плоскость на верх шестигранника (XOY + depthHex)
+        // 3) РЎРјРµС‰С‘РЅРЅР°СЏ РїР»РѕСЃРєРѕСЃС‚СЊ РЅР° РІРµСЂС… С€РµСЃС‚РёРіСЂР°РЅРЅРёРєР° (XOY + depthHex)
         ksEntityPtr planeTopHex;
         if (!CreateOffsetPlaneXOY(part, depthHex, planeTopHex))
         {
-            AfxMessageBox(L"Не удалось создать смещённую плоскость для цилиндра.");
+            AfxMessageBox(L"РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕР·РґР°С‚СЊ СЃРјРµС‰С‘РЅРЅСѓСЋ РїР»РѕСЃРєРѕСЃС‚СЊ РґР»СЏ С†РёР»РёРЅРґСЂР°.");
             if (needUninit) CoUninitialize();
             return false;
         }
 
-        // 3) Эскиз окружности диаметром m на этой плоскости
+        // 3) Р­СЃРєРёР· РѕРєСЂСѓР¶РЅРѕСЃС‚Рё РґРёР°РјРµС‚СЂРѕРј m РЅР° СЌС‚РѕР№ РїР»РѕСЃРєРѕСЃС‚Рё
         ksEntityPtr sketchCyl;
         ksSketchDefinitionPtr skDefCyl;
         ksDocument2DPtr doc2dCyl;
 
         if (!CreateSketchOnPlane(part, planeTopHex, sketchCyl, skDefCyl, doc2dCyl))
         {
-            AfxMessageBox(L"Не удалось создать эскиз окружности (m).");
+            AfxMessageBox(L"РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕР·РґР°С‚СЊ СЌСЃРєРёР· РѕРєСЂСѓР¶РЅРѕСЃС‚Рё (m).");
             if (needUninit) CoUninitialize();
             return false;
         }
@@ -248,43 +367,42 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D,
 
         if (!FinishSketch(skDefCyl))
         {
-            AfxMessageBox(L"Не удалось завершить эскиз окружности (m).");
+            AfxMessageBox(L"РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РІРµСЂС€РёС‚СЊ СЌСЃРєРёР· РѕРєСЂСѓР¶РЅРѕСЃС‚Рё (m).");
             if (needUninit) CoUninitialize();
             return false;
         }
 
-        // 4) Выдавливание окружности на l*0.7
+        // 4) Р’С‹РґР°РІР»РёРІР°РЅРёРµ РѕРєСЂСѓР¶РЅРѕСЃС‚Рё РЅР° l*0.7
         const double depthCyl = l * 0.7;
         if (!BossExtrude(part, sketchCyl, depthCyl))
         {
-            AfxMessageBox(L"Не удалось выдавить цилиндр.");
+            AfxMessageBox(L"РќРµ СѓРґР°Р»РѕСЃСЊ РІС‹РґР°РІРёС‚СЊ С†РёР»РёРЅРґСЂ.");
             if (needUninit) CoUninitialize();
             return false;
         }
 
-        // 5) Резьба — ПОКА ОТКЛЮЧЕНО (чтобы деталь стабильно строилась)
-        // Причина: у вас outside только для чтения, плюс нужно правильно выбрать базовую грань/ребро цилиндра.
-        // Когда основная геометрия работает — добавим резьбу корректно.
-        /*
+        // 5) Р РµР·СЊР±Р° 
+        
+        double thDiam = 0.0, thPitch = 0.0;
+        if (!ParseThreadMetric(thread, thDiam, thPitch))
         {
-            ksEntityPtr threadEnt = part->NewEntity(o3d_thread);
-            ksThreadDefinitionPtr thDef = threadEnt->GetDefinition();
-
-            // нужно найти цилиндрическую грань/ребро и сделать:
-            // thDef->SetBaseObject(<IDispatch*>);
-            // threadEnt->Create();
+            AfxMessageBox(L"РќРµРІРµСЂРЅС‹Р№ С„РѕСЂРјР°С‚ СЂРµР·СЊР±С‹. РџСЂРёРјРµСЂ: M16Г—1");
         }
-        */
+        else
+        {
+            if (!AddThreadAutoOnLastCylinder(part, l * 0.6, thDiam, thPitch, 2))
+                AfxMessageBox(L"РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕР·РґР°С‚СЊ СЂРµР·СЊР±Сѓ: РЅРµ РЅР°Р№РґРµРЅРѕ РїРѕРґС…РѕРґСЏС‰РµРµ СЂРµР±СЂРѕ/РіСЂР°РЅРё.");
+        }
 
-        // 6) Отверстие диаметром d на всю длину l
-        // Эскиз на XOY
+        // 6) РћС‚РІРµСЂСЃС‚РёРµ РґРёР°РјРµС‚СЂРѕРј d РЅР° РІСЃСЋ РґР»РёРЅСѓ l
+        // Р­СЃРєРёР· РЅР° XOY
         ksEntityPtr sketchHole;
         ksSketchDefinitionPtr skDefHole;
         ksDocument2DPtr doc2dHole;
 
         if (!CreateSketchOnPlane(part, planeXOY, sketchHole, skDefHole, doc2dHole))
         {
-            AfxMessageBox(L"Не удалось создать эскиз отверстия (d).");
+            AfxMessageBox(L"РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕР·РґР°С‚СЊ СЌСЃРєРёР· РѕС‚РІРµСЂСЃС‚РёСЏ (d).");
             if (needUninit) CoUninitialize();
             return false;
         }
@@ -293,33 +411,33 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D,
 
         if (!FinishSketch(skDefHole))
         {
-            AfxMessageBox(L"Не удалось завершить эскиз отверстия (d).");
+            AfxMessageBox(L"РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РІРµСЂС€РёС‚СЊ СЌСЃРєРёР· РѕС‚РІРµСЂСЃС‚РёСЏ (d).");
             if (needUninit) CoUninitialize();
             return false;
         }
 
-        if (!CutExtrude(part, sketchHole, l))
+        if (!CutExtrude(part, sketchHole, l + 1))
         {
-            AfxMessageBox(L"Не удалось вырезать отверстие.");
+            AfxMessageBox(L"РќРµ СѓРґР°Р»РѕСЃСЊ РІС‹СЂРµР·Р°С‚СЊ РѕС‚РІРµСЂСЃС‚РёРµ.");
             if (needUninit) CoUninitialize();
             return false;
         }
 
-        // Всё ок
+        // Р’СЃС‘ РѕРє
         if (needUninit) CoUninitialize();
         return true;
     }
     catch (const _com_error& e)
     {
         CString msg;
-        msg.Format(L"COM ошибка: %s (HRESULT=0x%08X)", e.ErrorMessage(), (unsigned)e.Error());
+        msg.Format(L"COM РѕС€РёР±РєР°: %s (HRESULT=0x%08X)", e.ErrorMessage(), (unsigned)e.Error());
         AfxMessageBox(msg);
         if (needUninit) CoUninitialize();
         return false;
     }
     catch (...)
     {
-        AfxMessageBox(L"Неизвестная ошибка при работе с KOMPAS.");
+        AfxMessageBox(L"РќРµРёР·РІРµСЃС‚РЅР°СЏ РѕС€РёР±РєР° РїСЂРё СЂР°Р±РѕС‚Рµ СЃ KOMPAS.");
         if (needUninit) CoUninitialize();
         return false;
     }
