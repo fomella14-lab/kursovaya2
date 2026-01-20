@@ -13,5 +13,9 @@
 #import "C:\\Program Files\\ASCON\\KOMPAS-3D v23 Study\\Bin\\kAPI5.tlb" \
     no_namespace, named_guids
 
+#import "C:\\Program Files\\ASCON\\KOMPAS-3D v23 Study\\Bin\\ksConstants.tlb" \
+    no_namespace, named_guids
 
+#import "C:\\Program Files\\ASCON\\KOMPAS-3D v23 Study\\Bin\\ksConstants3D.tlb" \
+    no_namespace, named_guids
 #endif //PCH_H

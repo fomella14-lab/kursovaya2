@@ -188,6 +188,7 @@
     <ClInclude Include="CMyTree.h" />
     <ClInclude Include="CPicTree.h" />
     <ClInclude Include="framework.h" />
+    <ClInclude Include="KompasBuilder.h" />
     <ClInclude Include="kursovaya2.h" />
     <ClInclude Include="kursovaya2Doc.h" />
     <ClInclude Include="kursovaya2View.h" />
@@ -200,6 +201,7 @@
     <ClCompile Include="CGaikaDlg.cpp" />
     <ClCompile Include="CMyTree.cpp" />
     <ClCompile Include="CPicTree.cpp" />
+    <ClCompile Include="KompasBuilder.cpp" />
     <ClCompile Include="kursovaya2.cpp" />
     <ClCompile Include="kursovaya2Doc.cpp" />
     <ClCompile Include="kursovaya2View.cpp" />

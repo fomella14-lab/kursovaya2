@@ -31,6 +31,7 @@ public:
 	double m_D;
 	double m_s;
 	double m_l;
+	int m_m;
 
 	CComboBox m_combo_d;
 	CListBox m_listParams;
@@ -43,4 +44,5 @@ private:
 public:
 	afx_msg void OnBnClickedOk();
 	afx_msg void OnCbnSelchangeCombo1();
+	afx_msg void OnBnClickedBuild();
 };

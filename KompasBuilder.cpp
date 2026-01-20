@@ -1,0 +1,326 @@
+#include "pch.h"
+#include "KompasBuilder.h"
+#include <cmath>
+
+
+static void DrawHexagon2D(ksDocument2DPtr doc2d, double D)
+{
+    // Правильный шестиугольник через радиус описанной окружности R = D/2
+    const double R = D * 0.5;
+
+    // Повернём на 30°, чтобы были “плоские грани” горизонтально (как у гайки)
+    const double a0 = 30.0 * 3.14159265358979323846 / 180.0;
+
+    double x[6], y[6];
+    for (int i = 0; i < 6; ++i)
+    {
+        double a = a0 + i * (60.0 * 3.14159265358979323846 / 180.0);
+        x[i] = R * std::cos(a);
+        y[i] = R * std::sin(a);
+    }
+
+    // 6 отрезков
+    for (int i = 0; i < 6; ++i)
+    {
+        int j = (i + 1) % 6;
+        doc2d->ksLineSeg(x[i], y[i], x[j], y[j], 1);
+    }
+}
+
+static void DrawCircle2D(ksDocument2DPtr doc2d, double diameter)
+{
+    const double r = diameter * 0.5;
+    doc2d->ksCircle(0.0, 0.0, r, 1);
+}
+
+static bool CreateSketchOnPlane(ksPartPtr part, ksEntityPtr plane,
+    ksEntityPtr& outSketch, ksSketchDefinitionPtr& outSkDef, ksDocument2DPtr& outDoc2d)
+{
+    outSketch = part->NewEntity(o3d_sketch);
+    if (outSketch == nullptr) return false;
+
+    outSkDef = outSketch->GetDefinition();
+    if (outSkDef == nullptr) return false;
+
+    if (!outSkDef->SetPlane(plane)) return false;
+
+    if (!outSketch->Create()) return false;
+
+    outDoc2d = outSkDef->BeginEdit();
+    if (outDoc2d == nullptr) return false;
+
+    return true;
+}
+
+static bool FinishSketch(ksSketchDefinitionPtr skDef)
+{
+    if (skDef == nullptr) return false;
+    return skDef->EndEdit() ? true : false;
+}
+
+static bool BossExtrude(ksPartPtr part, ksEntityPtr sketch, double depth)
+{
+    ksEntityPtr boss = part->NewEntity(o3d_bossExtrusion);
+    if (boss == nullptr) return false;
+
+    ksBossExtrusionDefinitionPtr def = boss->GetDefinition();
+    if (def == nullptr) return false;
+
+    if (!def->SetSketch(sketch)) return false;
+
+    // Выдавить "вперёд" на depth
+    // etBlind должен быть определён после подключения 3D констант
+    if (!def->SetSideParam(VARIANT_TRUE, etBlind, depth, 0.0, VARIANT_FALSE)) return false;
+
+    return boss->Create() ? true : false;
+}
+
+static bool CutExtrude(ksPartPtr part, ksEntityPtr sketch, double depth)
+{
+    ksEntityPtr cut = part->NewEntity(o3d_cutExtrusion);
+    if (cut == nullptr) return false;
+
+    ksCutExtrusionDefinitionPtr def = cut->GetDefinition();
+    if (def == nullptr) return false;
+
+    if (!def->SetSketch(sketch)) return false;
+
+    if (!def->SetSideParam(VARIANT_TRUE, etBlind, depth, 0.0, VARIANT_FALSE)) return false;
+
+    return cut->Create() ? true : false;
+}
+
+static bool CreateOffsetPlaneXOY(ksPartPtr part, double offset, ksEntityPtr& outPlane)
+{
+    // Создаём смещённую плоскость от XOY на offset
+    ksEntityPtr basePlane = part->GetDefaultEntity(o3d_planeXOY);
+    if (basePlane == nullptr) return false;
+
+    outPlane = part->NewEntity(o3d_planeOffset);
+    if (outPlane == nullptr) return false;
+
+    ksPlaneOffsetDefinitionPtr def = outPlane->GetDefinition();
+    if (def == nullptr) return false;
+
+    if (!def->SetPlane(basePlane)) return false;
+
+    // ВАЖНО: у COM-свойств часто нет оператора "=", используем Put...
+    // В вашей версии названия обычно в стиле Putoffset / Putdirection (как PutVisible)
+    def->Putoffset(offset);
+    def->Putdirection(VARIANT_TRUE);
+
+    return outPlane->Create() ? true : false;
+}
+
+// -------------------- ОСНОВНАЯ ФУНКЦИЯ --------------------
+
+bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D, double s, double l)
+{
+    HRESULT hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    bool needUninit = SUCCEEDED(hr);
+
+    // helper для красивого HRESULT
+    auto ShowHr = [](LPCWSTR prefix, HRESULT hr)
+        {
+            CString msg;
+            msg.Format(L"%s HRESULT=0x%08X", prefix, (unsigned)hr);
+            AfxMessageBox(msg);
+        };
+
+    KompasObjectPtr kompas;
+
+    try
+    {
+        // 1) Сначала пытаемся подключиться к уже запущенному KOMPAS
+        {
+            IUnknown* punk = nullptr;
+            hr = ::GetActiveObject(CLSID_Application, nullptr, &punk);
+            if (SUCCEEDED(hr) && punk)
+            {
+                kompas = punk;
+                punk->Release();
+            }
+        }
+
+        // 2) Если не нашли запущенный — запускаем новый
+        if (kompas == nullptr)
+        {
+            hr = kompas.CreateInstance(CLSID_Application);
+            if (FAILED(hr) || kompas == nullptr)
+            {
+                ShowHr(L"Не удалось запустить KOMPAS-3D (CreateInstance).", hr);
+                if (needUninit) CoUninitialize();
+                return false;
+            }
+        }
+
+        kompas->PutVisible(VARIANT_TRUE);
+
+        // 3) Получаем объект 3D документа
+        ksDocument3DPtr doc3D = kompas->Document3D();
+        if (doc3D == nullptr)
+        {
+            AfxMessageBox(L"Document3D() вернул NULL.");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        // 4) Создаём новый 3D документ
+        if (!doc3D->Create(VARIANT_FALSE, VARIANT_TRUE))
+        {
+            AfxMessageBox(L"doc3D->Create(FALSE, TRUE) вернул FALSE (3D-документ не создан).");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        ksPartPtr part = doc3D->GetPart(pTop_Part);
+        if (part == nullptr)
+        {
+            AfxMessageBox(L"GetPart(pTop_Part) вернул NULL.");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+
+        // -------------------- ШАГИ ПОСТРОЕНИЯ --------------------
+
+        // Базовая плоскость XOY
+        ksEntityPtr planeXOY = part->GetDefaultEntity(o3d_planeXOY);
+        if (planeXOY == nullptr)
+        {
+            AfxMessageBox(L"Не удалось получить плоскость XOY.");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        // 1) Эскиз шестигранника на XOY
+        ksEntityPtr sketchHex;
+        ksSketchDefinitionPtr skDefHex;
+        ksDocument2DPtr doc2dHex;
+
+        if (!CreateSketchOnPlane(part, planeXOY, sketchHex, skDefHex, doc2dHex))
+        {
+            AfxMessageBox(L"Не удалось создать эскиз шестигранника.");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        DrawHexagon2D(doc2dHex, D);
+
+        if (!FinishSketch(skDefHex))
+        {
+            AfxMessageBox(L"Не удалось завершить эскиз шестигранника.");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        // 2) Выдавливание шестигранника на l*0.3
+        const double depthHex = l * 0.3;
+        if (!BossExtrude(part, sketchHex, depthHex))
+        {
+            AfxMessageBox(L"Не удалось выдавить шестигранник.");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        // 3) Смещённая плоскость на верх шестигранника (XOY + depthHex)
+        ksEntityPtr planeTopHex;
+        if (!CreateOffsetPlaneXOY(part, depthHex, planeTopHex))
+        {
+            AfxMessageBox(L"Не удалось создать смещённую плоскость для цилиндра.");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        // 3) Эскиз окружности диаметром m на этой плоскости
+        ksEntityPtr sketchCyl;
+        ksSketchDefinitionPtr skDefCyl;
+        ksDocument2DPtr doc2dCyl;
+
+        if (!CreateSketchOnPlane(part, planeTopHex, sketchCyl, skDefCyl, doc2dCyl))
+        {
+            AfxMessageBox(L"Не удалось создать эскиз окружности (m).");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        DrawCircle2D(doc2dCyl, (double)m);
+
+        if (!FinishSketch(skDefCyl))
+        {
+            AfxMessageBox(L"Не удалось завершить эскиз окружности (m).");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        // 4) Выдавливание окружности на l*0.7
+        const double depthCyl = l * 0.7;
+        if (!BossExtrude(part, sketchCyl, depthCyl))
+        {
+            AfxMessageBox(L"Не удалось выдавить цилиндр.");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        // 5) Резьба — ПОКА ОТКЛЮЧЕНО (чтобы деталь стабильно строилась)
+        // Причина: у вас outside только для чтения, плюс нужно правильно выбрать базовую грань/ребро цилиндра.
+        // Когда основная геометрия работает — добавим резьбу корректно.
+        /*
+        {
+            ksEntityPtr threadEnt = part->NewEntity(o3d_thread);
+            ksThreadDefinitionPtr thDef = threadEnt->GetDefinition();
+
+            // нужно найти цилиндрическую грань/ребро и сделать:
+            // thDef->SetBaseObject(<IDispatch*>);
+            // threadEnt->Create();
+        }
+        */
+
+        // 6) Отверстие диаметром d на всю длину l
+        // Эскиз на XOY
+        ksEntityPtr sketchHole;
+        ksSketchDefinitionPtr skDefHole;
+        ksDocument2DPtr doc2dHole;
+
+        if (!CreateSketchOnPlane(part, planeXOY, sketchHole, skDefHole, doc2dHole))
+        {
+            AfxMessageBox(L"Не удалось создать эскиз отверстия (d).");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        DrawCircle2D(doc2dHole, (double)d);
+
+        if (!FinishSketch(skDefHole))
+        {
+            AfxMessageBox(L"Не удалось завершить эскиз отверстия (d).");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        if (!CutExtrude(part, sketchHole, l))
+        {
+            AfxMessageBox(L"Не удалось вырезать отверстие.");
+            if (needUninit) CoUninitialize();
+            return false;
+        }
+
+        // Всё ок
+        if (needUninit) CoUninitialize();
+        return true;
+    }
+    catch (const _com_error& e)
+    {
+        CString msg;
+        msg.Format(L"COM ошибка: %s (HRESULT=0x%08X)", e.ErrorMessage(), (unsigned)e.Error());
+        AfxMessageBox(msg);
+        if (needUninit) CoUninitialize();
+        return false;
+    }
+    catch (...)
+    {
+        AfxMessageBox(L"Неизвестная ошибка при работе с KOMPAS.");
+        if (needUninit) CoUninitialize();
+        return false;
+    }
+}
