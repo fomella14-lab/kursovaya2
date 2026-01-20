@@ -302,130 +302,230 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D,
 
 
         // -------------------- ШАГИ ПОСТРОЕНИЯ --------------------
-
-        // Базовая плоскость XOY
-        ksEntityPtr planeXOY = part->GetDefaultEntity(o3d_planeXOY);
-        if (planeXOY == nullptr)
+        if (exec == 1) 
         {
-            AfxMessageBox(L"Не удалось получить плоскость XOY.");
+            // Базовая плоскость XOY
+            ksEntityPtr planeXOY = part->GetDefaultEntity(o3d_planeXOY);
+            if (planeXOY == nullptr)
+            {
+                AfxMessageBox(L"Не удалось получить плоскость XOY.");
+                if (needUninit) CoUninitialize();
+                return false;
+            }
+
+            // 1) Эскиз шестигранника на XOY
+            ksEntityPtr sketchHex;
+            ksSketchDefinitionPtr skDefHex;
+            ksDocument2DPtr doc2dHex;
+
+            if (!CreateSketchOnPlane(part, planeXOY, sketchHex, skDefHex, doc2dHex))
+            {
+                AfxMessageBox(L"Не удалось создать эскиз шестигранника.");
+                if (needUninit) CoUninitialize();
+                return false;
+            }
+
+            DrawHexagon2D(doc2dHex, D);
+
+            if (!FinishSketch(skDefHex))
+            {
+                AfxMessageBox(L"Не удалось завершить эскиз шестигранника.");
+                if (needUninit) CoUninitialize();
+                return false;
+            }
+
+            // 2) Выдавливание шестигранника на l*0.3
+            const double depthHex = l * 0.3;
+            if (!BossExtrude(part, sketchHex, depthHex))
+            {
+                AfxMessageBox(L"Не удалось выдавить шестигранник.");
+                if (needUninit) CoUninitialize();
+                return false;
+            }
+
+            // 3) Смещённая плоскость на верх шестигранника (XOY + depthHex)
+            ksEntityPtr planeTopHex;
+            if (!CreateOffsetPlaneXOY(part, depthHex, planeTopHex))
+            {
+                AfxMessageBox(L"Не удалось создать смещённую плоскость для цилиндра.");
+                if (needUninit) CoUninitialize();
+                return false;
+            }
+
+            // 3) Эскиз окружности диаметром m на этой плоскости
+            ksEntityPtr sketchCyl;
+            ksSketchDefinitionPtr skDefCyl;
+            ksDocument2DPtr doc2dCyl;
+
+            if (!CreateSketchOnPlane(part, planeTopHex, sketchCyl, skDefCyl, doc2dCyl))
+            {
+                AfxMessageBox(L"Не удалось создать эскиз окружности (m).");
+                if (needUninit) CoUninitialize();
+                return false;
+            }
+
+            DrawCircle2D(doc2dCyl, (double)m);
+
+            if (!FinishSketch(skDefCyl))
+            {
+                AfxMessageBox(L"Не удалось завершить эскиз окружности (m).");
+                if (needUninit) CoUninitialize();
+                return false;
+            }
+
+            // 4) Выдавливание окружности на l*0.7
+            const double depthCyl = l * 0.7;
+            if (!BossExtrude(part, sketchCyl, depthCyl))
+            {
+                AfxMessageBox(L"Не удалось выдавить цилиндр.");
+                if (needUninit) CoUninitialize();
+                return false;
+            }
+
+            // 5) Резьба 
+
+            double thDiam = 0.0, thPitch = 0.0;
+            if (!ParseThreadMetric(thread, thDiam, thPitch))
+            {
+                AfxMessageBox(L"Неверный формат резьбы. Пример: M16×1");
+            }
+            else
+            {
+                if (!AddThreadAutoOnLastCylinder(part, l * 0.6, thDiam, thPitch, 2))
+                    AfxMessageBox(L"Не удалось создать резьбу: не найдено подходящее ребро/грани.");
+            }
+
+            // 6) Отверстие диаметром d на всю длину l
+            // Эскиз на XOY
+            ksEntityPtr sketchHole;
+            ksSketchDefinitionPtr skDefHole;
+            ksDocument2DPtr doc2dHole;
+
+            if (!CreateSketchOnPlane(part, planeXOY, sketchHole, skDefHole, doc2dHole))
+            {
+                AfxMessageBox(L"Не удалось создать эскиз отверстия (d).");
+                if (needUninit) CoUninitialize();
+                return false;
+            }
+
+            DrawCircle2D(doc2dHole, (double)d);
+
+            if (!FinishSketch(skDefHole))
+            {
+                AfxMessageBox(L"Не удалось завершить эскиз отверстия (d).");
+                if (needUninit) CoUninitialize();
+                return false;
+            }
+
+            if (!CutExtrude(part, sketchHole, l + 1))
+            {
+                AfxMessageBox(L"Не удалось вырезать отверстие.");
+                if (needUninit) CoUninitialize();
+                return false;
+            }
+
+            // Всё ок
             if (needUninit) CoUninitialize();
-            return false;
+            return true;
         }
-
-        // 1) Эскиз шестигранника на XOY
-        ksEntityPtr sketchHex;
-        ksSketchDefinitionPtr skDefHex;
-        ksDocument2DPtr doc2dHex;
-
-        if (!CreateSketchOnPlane(part, planeXOY, sketchHex, skDefHex, doc2dHex))
+        else if (exec == 2);
         {
-            AfxMessageBox(L"Не удалось создать эскиз шестигранника.");
-            if (needUninit) CoUninitialize();
-            return false;
-        }
+            // Базовая плоскость XOY
+            ksEntityPtr planeXOY = part->GetDefaultEntity(o3d_planeXOY);
+            if (planeXOY == nullptr) return false;
 
-        DrawHexagon2D(doc2dHex, D);
+            // --- 1) Шестигранник (у вас уже есть DrawHexagon2D + CreateSketchOnPlane) ---
+            ksEntityPtr sketchHex;
+            ksSketchDefinitionPtr skDefHex;
+            ksDocument2DPtr doc2dHex;
 
-        if (!FinishSketch(skDefHex))
-        {
-            AfxMessageBox(L"Не удалось завершить эскиз шестигранника.");
-            if (needUninit) CoUninitialize();
-            return false;
-        }
+            if (!CreateSketchOnPlane(part, planeXOY, sketchHex, skDefHex, doc2dHex)) return false;
+            DrawHexagon2D(doc2dHex, D);
+            if (!FinishSketch(skDefHex)) return false;
 
-        // 2) Выдавливание шестигранника на l*0.3
-        const double depthHex = l * 0.3;
-        if (!BossExtrude(part, sketchHex, depthHex))
-        {
-            AfxMessageBox(L"Не удалось выдавить шестигранник.");
-            if (needUninit) CoUninitialize();
-            return false;
-        }
+            // --- 2) Выдавливание шестигранника на l*0.3 ---
+            const double depthHex = l * 0.3;
+            if (!BossExtrude(part, sketchHex, depthHex)) return false;
 
-        // 3) Смещённая плоскость на верх шестигранника (XOY + depthHex)
-        ksEntityPtr planeTopHex;
-        if (!CreateOffsetPlaneXOY(part, depthHex, planeTopHex))
-        {
-            AfxMessageBox(L"Не удалось создать смещённую плоскость для цилиндра.");
-            if (needUninit) CoUninitialize();
-            return false;
-        }
+            // --- 3) Окружность диаметра D на торце шестигранника ---
+            ksEntityPtr plane1;
+            if (!CreateOffsetPlaneXOY(part, depthHex, plane1)) return false;
 
-        // 3) Эскиз окружности диаметром m на этой плоскости
-        ksEntityPtr sketchCyl;
-        ksSketchDefinitionPtr skDefCyl;
-        ksDocument2DPtr doc2dCyl;
+            ksEntityPtr sketchD;
+            ksSketchDefinitionPtr skDefD;
+            ksDocument2DPtr doc2dD;
 
-        if (!CreateSketchOnPlane(part, planeTopHex, sketchCyl, skDefCyl, doc2dCyl))
-        {
-            AfxMessageBox(L"Не удалось создать эскиз окружности (m).");
-            if (needUninit) CoUninitialize();
-            return false;
-        }
+            if (!CreateSketchOnPlane(part, plane1, sketchD, skDefD, doc2dD)) return false;
+            DrawCircle2D(doc2dD, D);
+            if (!FinishSketch(skDefD)) return false;
 
-        DrawCircle2D(doc2dCyl, (double)m);
+            // --- 4) Выдавливание D на l*0.1 ---
+            const double depthD = l * 0.1;
+            if (!BossExtrude(part, sketchD, depthD)) return false;
 
-        if (!FinishSketch(skDefCyl))
-        {
-            AfxMessageBox(L"Не удалось завершить эскиз окружности (m).");
-            if (needUninit) CoUninitialize();
-            return false;
-        }
+            // --- 5) Окружность диаметра m на новом торце ---
+            ksEntityPtr plane2;
+            if (!CreateOffsetPlaneXOY(part, depthHex + depthD, plane2)) return false;
 
-        // 4) Выдавливание окружности на l*0.7
-        const double depthCyl = l * 0.7;
-        if (!BossExtrude(part, sketchCyl, depthCyl))
-        {
-            AfxMessageBox(L"Не удалось выдавить цилиндр.");
-            if (needUninit) CoUninitialize();
-            return false;
-        }
+            ksEntityPtr sketchM;
+            ksSketchDefinitionPtr skDefM;
+            ksDocument2DPtr doc2dM;
 
-        // 5) Резьба 
+            if (!CreateSketchOnPlane(part, plane2, sketchM, skDefM, doc2dM)) return false;
+            DrawCircle2D(doc2dM, (double)m);
+            if (!FinishSketch(skDefM)) return false;
+
+            // --- 6) Выдавливание m на l*0.5 ---
+            const double depthM = l * 0.5;
+            if (!BossExtrude(part, sketchM, depthM)) return false;
+
+            // --- 7) Внешняя резьба на l*0.4 на последнем цилиндре ---
+            double thDiam = 0.0, thPitch = 0.0;
+            if (!ParseThreadMetric(thread, thDiam, thPitch))
+                return false;
+
+            // ВАЖНО: используем ваш рабочий авто-поиск ребра,
+            // и берем "следующее ребро цилиндра" => skip = 1
+            if (!AddThreadAutoOnLastCylinder(part, l * 0.4, thDiam, thPitch, 1))
+                return false;
+
+            // --- 8) Окружность диаметра (m - шаг резьбы) ---
+            // В ваших словах нет операции после построения окружности,
+            // поэтому делаю наиболее логичное: ДОБАВИТЬ маленькую ступеньку (выдавить) на l*0.1
+            // Если вам нужно НЕ выдавливание, а например вырез/канавка — скажете, я поменяю.
+            const double smallDiam = (double)m - thPitch;
+            if (smallDiam > 0.1)
+            {
+                ksEntityPtr plane3;
+                if (!CreateOffsetPlaneXOY(part, depthHex + depthD + depthM, plane3)) return false;
+
+                ksEntityPtr sketchSmall;
+                ksSketchDefinitionPtr skDefSmall;
+                ksDocument2DPtr doc2dSmall;
+
+                if (!CreateSketchOnPlane(part, plane3, sketchSmall, skDefSmall, doc2dSmall)) return false;
+                DrawCircle2D(doc2dSmall, smallDiam);
+                if (!FinishSketch(skDefSmall)) return false;
+
+                // выдавим на l*0.1 (можете поменять длину)
+                if (!BossExtrude(part, sketchSmall, l * 0.1)) return false;
+            }
+
+            // --- 9) Отверстие диаметром d на всю длину (от XOY) ---
+            ksEntityPtr sketchHole;
+            ksSketchDefinitionPtr skDefHole;
+            ksDocument2DPtr doc2dHole;
+
+            if (!CreateSketchOnPlane(part, planeXOY, sketchHole, skDefHole, doc2dHole)) return false;
+            DrawCircle2D(doc2dHole, (double)d);
+            if (!FinishSketch(skDefHole)) return false;
+
+            // режем на l+1 (как вы просили)
+            if (!CutExtrude(part, sketchHole, l + 1.0)) return false;
+
+            return true;
+            }
         
-        double thDiam = 0.0, thPitch = 0.0;
-        if (!ParseThreadMetric(thread, thDiam, thPitch))
-        {
-            AfxMessageBox(L"Неверный формат резьбы. Пример: M16×1");
-        }
-        else
-        {
-            if (!AddThreadAutoOnLastCylinder(part, l * 0.6, thDiam, thPitch, 2))
-                AfxMessageBox(L"Не удалось создать резьбу: не найдено подходящее ребро/грани.");
-        }
-
-        // 6) Отверстие диаметром d на всю длину l
-        // Эскиз на XOY
-        ksEntityPtr sketchHole;
-        ksSketchDefinitionPtr skDefHole;
-        ksDocument2DPtr doc2dHole;
-
-        if (!CreateSketchOnPlane(part, planeXOY, sketchHole, skDefHole, doc2dHole))
-        {
-            AfxMessageBox(L"Не удалось создать эскиз отверстия (d).");
-            if (needUninit) CoUninitialize();
-            return false;
-        }
-
-        DrawCircle2D(doc2dHole, (double)d);
-
-        if (!FinishSketch(skDefHole))
-        {
-            AfxMessageBox(L"Не удалось завершить эскиз отверстия (d).");
-            if (needUninit) CoUninitialize();
-            return false;
-        }
-
-        if (!CutExtrude(part, sketchHole, l + 1))
-        {
-            AfxMessageBox(L"Не удалось вырезать отверстие.");
-            if (needUninit) CoUninitialize();
-            return false;
-        }
-
-        // Всё ок
-        if (needUninit) CoUninitialize();
-        return true;
     }
     catch (const _com_error& e)
     {
