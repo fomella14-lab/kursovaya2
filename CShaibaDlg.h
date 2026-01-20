@@ -37,4 +37,6 @@ private:
     static CString Cur(CComboBox& cb);
     static void Fill(CComboBox& cb, std::initializer_list<LPCWSTR> items);
     static void FillKeep(CComboBox& cb, std::initializer_list<LPCWSTR> items, const CString& keep);
+public:
+    afx_msg void OnBnClickedButton1();
 };

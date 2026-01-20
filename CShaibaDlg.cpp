@@ -2,6 +2,7 @@
 #include "CShaibaDlg.h"
 #include "resource.h"
 #include <algorithm>
+#include "KompasBuilder.h"
 
 IMPLEMENT_DYNAMIC(CShaibaDlg, CDialogEx)
 
@@ -20,8 +21,33 @@ BEGIN_MESSAGE_MAP(CShaibaDlg, CDialogEx)
     ON_CBN_SELCHANGE(IDC_COMBO1, &CShaibaDlg::OnCbnSelchangeCombo_d)
     ON_CBN_SELCHANGE(IDC_COMBO2, &CShaibaDlg::OnCbnSelchangeCombo_D)
     ON_CBN_SELCHANGE(IDC_COMBO3, &CShaibaDlg::OnCbnSelchangeCombo_s)
+    ON_BN_CLICKED(IDC_BUTTON1, &CShaibaDlg::OnBnClickedButton1)
 END_MESSAGE_MAP()
 
+
+int ReadIntFromCombo(CComboBox& combo)
+{
+    int sel = combo.GetCurSel();
+    if (sel == CB_ERR)
+        return 0;
+
+    CString text;
+    combo.GetLBText(sel, text);
+
+    return _wtoi(text);   // CString → int
+}
+
+double ReadDoubleFromCombo(CComboBox& combo)
+{
+    int sel = combo.GetCurSel();
+    if (sel == CB_ERR)
+        return 0.0;
+
+    CString text;
+    combo.GetLBText(sel, text);
+
+    return _wtof(text);   // CString → double
+}
 // ---------- helpers ----------
 CString CShaibaDlg::Cur(CComboBox& cb)
 {
@@ -120,4 +146,16 @@ BOOL CShaibaDlg::OnInitDialog()
 
     UpdateD();
     return TRUE;
+}
+
+void CShaibaDlg::OnBnClickedButton1()
+{
+    UpdateData(TRUE); // забираем данные из edit-полей в переменные
+
+    int d = ReadIntFromCombo(m_combo_d);
+    int D = ReadIntFromCombo(m_combo_D);
+    double s = ReadDoubleFromCombo(m_combo_s);
+
+    if (!BuildShaibaInKompas(d, D, s))
+        return;
 }

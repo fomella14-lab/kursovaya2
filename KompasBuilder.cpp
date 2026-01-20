@@ -6,7 +6,78 @@
 
 extern CKompasSession g_KompasSession;
 
-// -------------------- ОСНОВНАЯ ФУНКЦИЯ --------------------
+bool BuildShaibaInKompas(int d, int D, double s)
+{
+    ksDocument3DPtr doc3D;
+    ksPartPtr part;
+
+    if (!g_KompasSession.CreateNewPart(doc3D, part))
+    {
+        AfxMessageBox(L"Не удалось создать 3D-документ через сессию KOMPAS.");
+        return false;
+    }
+
+    // Плоскость XOY
+    ksEntityPtr planeXOY = part->GetDefaultEntity(o3d_planeXOY);
+    if (!planeXOY)
+    {
+        AfxMessageBox(L"Не удалось получить плоскость XOY.");
+        return false;
+    }
+
+    // 2) Окружность диаметром D
+    ksEntityPtr sketchOuter;
+    ksSketchDefinitionPtr skDefOuter;
+    ksDocument2DPtr doc2dOuter;
+
+    if (!CreateSketchOnPlane(part, planeXOY, sketchOuter, skDefOuter, doc2dOuter))
+    {
+        AfxMessageBox(L"Не удалось создать эскиз внешней окружности.");
+        return false;
+    }
+
+    DrawCircle2D(doc2dOuter, D);
+
+    if (!FinishSketch(skDefOuter))
+    {
+        AfxMessageBox(L"Не удалось завершить эскиз внешней окружности.");
+        return false;
+    }
+
+    // 3) Выдавить на s
+    if (!BossExtrude(part, sketchOuter, s))
+    {
+        AfxMessageBox(L"Не удалось выдавить цилиндр.");
+        return false;
+    }
+
+    // 4) Отверстие Ød через всё (делаем вырез глубиной s+1, как ты уже используешь)
+    ksEntityPtr sketchHole;
+    ksSketchDefinitionPtr skDefHole;
+    ksDocument2DPtr doc2dHole;
+
+    if (!CreateSketchOnPlane(part, planeXOY, sketchHole, skDefHole, doc2dHole))
+    {
+        AfxMessageBox(L"Не удалось создать эскиз отверстия.");
+        return false;
+    }
+
+    DrawCircle2D(doc2dHole, (double)d);
+
+    if (!FinishSketch(skDefHole))
+    {
+        AfxMessageBox(L"Не удалось завершить эскиз отверстия.");
+        return false;
+    }
+
+    if (!CutExtrude(part, sketchHole, s + 1.0))
+    {
+        AfxMessageBox(L"Не удалось сделать отверстие.");
+        return false;
+    }
+
+    return true;
+}
 
 bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
     double D, double s, int l)
