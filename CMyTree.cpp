@@ -5,7 +5,7 @@
 #include "CMyTree.h"
 #include "kursovaya2Doc.h"
 #include "CGaikaDlg.h"
-
+#include "CShaibaDlg.h"
 // CMyTree
 
 IMPLEMENT_DYNCREATE(CMyTree, CTreeView)
@@ -135,6 +135,13 @@ void CMyTree::OnNMDblclk(NMHDR* pNMHDR, LRESULT* pResult)
             pDoc->UpdateAllViews(NULL);
         }
     }
+        if(id == 4)
+        {
+            Ckursovaya2Doc* pDoc = (Ckursovaya2Doc*)GetDocument();
+            CShaibaDlg dlg;
+            if (dlg.DoModal() == IDOK) pDoc->UpdateAllViews(NULL);
+        }
+    
 
     *pResult = 0;
 }

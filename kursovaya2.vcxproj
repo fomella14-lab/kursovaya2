@@ -185,8 +185,11 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="CGaikaDlg.h" />
+    <ClInclude Include="CKompasSession.h" />
     <ClInclude Include="CMyTree.h" />
     <ClInclude Include="CPicTree.h" />
+    <ClInclude Include="CShaibaDlg.h" />
+    <ClInclude Include="DrawKompas.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="KompasBuilder.h" />
     <ClInclude Include="kursovaya2.h" />
@@ -199,8 +202,11 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CGaikaDlg.cpp" />
+    <ClCompile Include="CKompasSession.cpp" />
     <ClCompile Include="CMyTree.cpp" />
     <ClCompile Include="CPicTree.cpp" />
+    <ClCompile Include="CShaibaDlg.cpp" />
+    <ClCompile Include="DrawKompas.cpp" />
     <ClCompile Include="KompasBuilder.cpp" />
     <ClCompile Include="kursovaya2.cpp" />
     <ClCompile Include="kursovaya2Doc.cpp" />
