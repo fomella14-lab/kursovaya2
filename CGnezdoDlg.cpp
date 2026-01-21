@@ -131,10 +131,10 @@ bool CGnezdoDlg::ApplyTableCommon()
 
     switch (m_l)
     {
-    case 18: m_thread = L"M16x1";   m_d = 8; m_d1 = 4.5; m_d2 = 8; m_D = 20; m_D1 = 34; m_D2 = 46; m_B1 = 42; break;
-    case 26: m_thread = L"M27x1.5";   m_d = 16; m_d1 = 5.5; m_d2 = 10; m_D = 32; m_D1 = 46; m_D2 = 60; m_B1 = 57; break;
-    case 35: m_thread = L"M16x1";   m_d = 28; m_d1 = 6.6; m_d2 = 12; m_D = 46; m_D1 = 62; m_D2 = 78; m_B1 = 73; break;
-    case 39: m_thread = L"M16x1";   m_d = 38; m_d1 = 6.6; m_d2 = 12; m_D = 58; m_D1 = 76; m_D2 = 95; m_B1 = 90; break;
+    case 18: m_thread = L"M16x1";   m_d = 8; m_d1 = 4.5; m_d2 = 8; m_D = 20; m_D1 = 34; m_D2 = 46; m_B1 = 42, m_int_thread = 16; break;
+    case 26: m_thread = L"M27x1.5";   m_d = 16; m_d1 = 5.5; m_d2 = 10; m_D = 32; m_D1 = 46; m_D2 = 60; m_B1 = 57, m_int_thread = 27; break;
+    case 35: m_thread = L"M42x2";   m_d = 28; m_d1 = 6.6; m_d2 = 12; m_D = 46; m_D1 = 62; m_D2 = 78; m_B1 = 73, m_int_thread = 42; break;
+    case 39: m_thread = L"M52x2";   m_d = 38; m_d1 = 6.6; m_d2 = 12; m_D = 58; m_D1 = 76; m_D2 = 95; m_B1 = 90, m_int_thread = 52; break;
     
     default:
         return false;
@@ -166,7 +166,7 @@ void CGnezdoDlg::OnBnClickedBuildBtn()
     }
 
      /*3) Запуск построения в KOMPAS*/
-    bool ok = BuildGnezdoInKompas(m_thread, m_d, m_d1, m_d2, m_D, m_D1, m_D2, m_B1, m_l);
+    bool ok = BuildGnezdoInKompas(m_thread, m_d, m_d1, m_d2, m_D, m_D1, m_D2, m_B1, m_l, m_int_thread);
     if (!ok)
     {
         AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");

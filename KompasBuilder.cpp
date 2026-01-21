@@ -320,7 +320,7 @@ static void Draw3HolesOnBoltCircle180(ksDocument2DPtr doc2d, double D1, double h
     // третье было (x,-y) -> (-x, y)
     doc2d->ksCircle(-x, y, holeDiam / 2.0, 1);
 }
-static bool CreateCutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIANT_BOOL dir, VARIANT_BOOL bothSides)
+static bool CreateCutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIANT_BOOL dir)
 {
     if (!part || !sketch) return false;
 
@@ -333,14 +333,14 @@ static bool CreateCutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIA
     if (!def->SetSketch(sketch)) return false;
 
     // если включить "в обе стороны", dir игнорируется
-    if (!def->SetSideParam(dir, etThroughAll, 0.0, 0.0, bothSides)) return false;
+    if (!def->SetSideParam(dir, etThroughAll, 0.0, 0.0, VARIANT_FALSE)) return false;
 
     return cut->Create() == VARIANT_TRUE;
 }
 
 static bool CutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIANT_BOOL dir)
 {
-    return CreateCutExtrudeThroughAll(part, sketch, dir, VARIANT_FALSE);
+    return CreateCutExtrudeThroughAll(part, sketch, dir);
 }
 
 // Вырезание "на глубину" (для зенковки)
@@ -357,7 +357,7 @@ static bool CreateCutExtrudeBlind(ksPartPtr part, ksEntityPtr sketch, double dep
     if (!def->SetSketch(sketch)) return false;
 
     //if (!def->SetSideParam(side1, etBlind, depth, 0.0, VARIANT_FALSE)) return false;
-    def->SetSideParam(VARIANT_FALSE, etBlind, 3.0, 0.0, VARIANT_FALSE);
+    def->SetSideParam(side1, etBlind, depth, 0.0, VARIANT_FALSE);
 
     return cut->Create() == VARIANT_TRUE;
 }
@@ -385,8 +385,10 @@ static bool CutBlind_AutoDir(ksPartPtr part, ksEntityPtr sketch, double depth)
 
 // ОСНОВНАЯ ФУНКЦИЯ ПО ТВОИМ ШАГАМ
 // ------------------------------------------------------------
-bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1, int D2, int B1, int l)
+bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1, int D2, int B1, int l, int int_thread)
 {
+    VARIANT_BOOL po_z = VARIANT_FALSE;
+    VARIANT_BOOL protiv_z = VARIANT_TRUE;
     // 0) Получаем Part через глобальную сессию
     ksDocument3DPtr doc3D;
     ksPartPtr part;
@@ -595,12 +597,33 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
 
     const double cutDepth = 3.0;
 
-        if (!CreateCutExtrudeBlind(part, sketchCut_d, 3.0, VARIANT_TRUE))
+        if (!CreateCutExtrudeBlind(part, sketchCut_d, cutDepth, po_z))
         {
             AfxMessageBox(L"Не удалось выполнить вырез Ød на 3 мм.");
             return false;
         }
+        ksEntityPtr d_hole_plane;
+        CreateOffsetPlaneXOY(part, cutDepth, d_hole_plane);
     
+        ksEntityPtr sketch_d_hole;
+        ksSketchDefinitionPtr skDef_d_hole;
+        ksDocument2DPtr doc2d_d_hole;
 
+        if (!CreateSketchOnPlane(part, d_hole_plane, sketch_d_hole, skDef_d_hole, doc2d_d_hole))
+        {
+            AfxMessageBox(L"Не удалось создать эскиз для выдавливания по резьбе.");
+            return false;
+        }
+        doc2d_d_hole->ksCircle(0.0, 0.0, (double)int_thread / 2.0, 1);
+        FinishSketch(skDef_d_hole);
+
+        CreateCutExtrudeBlind(part, sketch_d_hole, cutDepth, po_z);
+        //static bool CreateCutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIANT_BOOL dir)
+        
+        if (!CreateCutExtrudeThroughAll(part, sketch_d_hole, po_z))
+        {
+            AfxMessageBox(L"Не удалось четатам.");
+            return false;
+        }
     return true;
 }
