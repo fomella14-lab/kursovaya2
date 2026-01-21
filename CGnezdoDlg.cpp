@@ -166,7 +166,7 @@ void CGnezdoDlg::OnBnClickedBuildBtn()
     }
 
      /*3) Запуск построения в KOMPAS*/
-    bool ok = BuildGnezdoInKompas(m_thread, m_d, m_d1, m_d2, m_D, m_D1, m_D2, m_B1);
+    bool ok = BuildGnezdoInKompas(m_thread, m_d, m_d1, m_d2, m_D, m_D1, m_D2, m_B1, m_l);
     if (!ok)
     {
         AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");

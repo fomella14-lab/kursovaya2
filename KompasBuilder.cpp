@@ -384,7 +384,7 @@ static bool CutBlind_AutoDir(ksPartPtr part, ksEntityPtr sketch, double depth)
 
 // ОСНОВНАЯ ФУНКЦИЯ ПО ТВОИМ ШАГАМ
 // ------------------------------------------------------------
-bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1, int D2, int B1)
+bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1, int D2, int B1, int l)
 {
     // 0) Получаем Part через глобальную сессию
     ksDocument3DPtr doc3D;
@@ -458,7 +458,7 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
     // 4.1) Отверстия Ød1 (сквозь)
     //ksEntityPtr planeXOY = part->GetDefaultEntity(o3d_planeXOY);
     ksEntityPtr planeTop;
-    if (!CreateOffsetPlaneXOY(part, h, planeTop, VARIANT_TRUE))
+    if (!CreateOffsetPlaneXOY(part, h, planeTop, VARIANT_FALSE))
     {
         AfxMessageBox(L"Не удалось создать верхнюю плоскость.");
         return false;
@@ -517,6 +517,51 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
     if (!CreateCutExtrudeBlind(part, sketchCsk, cskDepth, VARIANT_FALSE))
     {
         AfxMessageBox(L"Не удалось выполнить зенковку Ød2.");
+        return false;
+    }
+
+
+    if (D <= 0 || l <= 0)
+    {
+        AfxMessageBox(L"Некорректные размеры для пункта 1: D и l должны быть > 0.");
+        return false;
+    }
+
+    // 1) Создаём плоскость на высоте h=3 (верх основания)
+    /*ksEntityPtr planeAtTop;
+    if (!CreateOffsetPlaneXOY(part, h, planeAtTop, VARIANT_TRUE))
+    {
+        AfxMessageBox(L"Не удалось создать плоскость на верхней поверхности (offset h).");
+        return false;
+    }*/
+
+    // 2) Эскиз на этой плоскости
+    ksEntityPtr sketchBossD;
+    ksSketchDefinitionPtr skDefBossD;
+    ksDocument2DPtr doc2dBossD;
+
+    if (!CreateSketchOnPlane(part, planeXOY, sketchBossD, skDefBossD, doc2dBossD))
+    {
+        AfxMessageBox(L"Не удалось создать эскиз для выдавливания ØD.");
+        return false;
+    }
+
+    // 3) Рисуем окружность ØD (центр в (0,0))
+    const double R = (double)D / 2.0;
+    // Вариант 1: окружность по центру и радиусу (чаще всего так)
+    doc2dBossD->ksCircle(0.0, 0.0, R, 1);
+
+    // Завершаем эскиз
+    if (!FinishSketch(skDefBossD))
+    {
+        AfxMessageBox(L"Не удалось завершить эскиз ØD.");
+        return false;
+    }
+
+    // 4) Выдавливаем на l (по умолчанию обычно идёт по +Z, если у тебя BossExtrude так сделан)
+    if (!BossExtrude(part, sketchBossD, l))
+    {
+        AfxMessageBox(L"Не удалось выдавить цилиндр ØD на l.");
         return false;
     }
 
