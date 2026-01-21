@@ -5,6 +5,7 @@
 #include "kursovaya2.h"
 #include "afxdialogex.h"
 #include "CGnezdoDlg.h"
+#include "KompasBuilder.h"
 
 
 // Диалоговое окно CGnezdoDlg
@@ -145,7 +146,7 @@ bool CGnezdoDlg::ApplyTableCommon()
 
 void CGnezdoDlg::OnBnClickedBuildBtn()
 {
-    // 1) Считываем d из ComboBox
+    // 1) Считываем l из ComboBox
     int sel = m_combo_l.GetCurSel();
     if (sel < 0)
     {
@@ -157,17 +158,17 @@ void CGnezdoDlg::OnBnClickedBuildBtn()
     m_combo_l.GetLBText(sel, text);
     m_l = _wtoi(text);
 
-    // 2) Подставляем остальные параметры по таблице (резьба, D, s, l)
+    // 2) Подставляем остальные параметры по таблице
     if (!ApplyTableCommon())
     {
         AfxMessageBox(L"Нет данных таблицы для выбранного d.");
         return;
     }
 
-    // 3) Запуск построения в KOMPAS
-    //bool ok = BuildGnezdoInKompas(m_thread, m_d, m_d1, m_d2, m_D, m_D1, m_D2, m_B1);
-    //if (!ok)
-    //{
-    //    AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
-    //}
+     /*3) Запуск построения в KOMPAS*/
+    bool ok = BuildGnezdoInKompas(m_thread, m_d, m_d1, m_d2, m_D, m_D1, m_D2, m_B1);
+    if (!ok)
+    {
+        AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
+    }
 }

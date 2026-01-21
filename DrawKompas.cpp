@@ -1,4 +1,4 @@
-#include "pch.h"
+п»ї#include "pch.h"
 #include "KompasBuilder.h"
 #include <cmath>
 static bool TryAddThreadOnCircularEdge(ksPartPtr part, ksEntityPtr edgeEntity, double length, double diam, double pitch)
@@ -9,7 +9,7 @@ static bool TryAddThreadOnCircularEdge(ksPartPtr part, ksEntityPtr edgeEntity, d
     if (ed == nullptr) return false;
     if (!ed->IsCircle()) return false;
 
-    // две соседние грани у ребра
+    // пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅ
     IDispatchPtr facePlus = ed->GetAdjacentFace(VARIANT_TRUE);
     IDispatchPtr faceMinus = ed->GetAdjacentFace(VARIANT_FALSE);
     if (facePlus == nullptr || faceMinus == nullptr)
@@ -21,22 +21,22 @@ static bool TryAddThreadOnCircularEdge(ksPartPtr part, ksEntityPtr edgeEntity, d
     ksThreadDefinitionPtr thDef = threadEnt->GetDefinition();
     if (thDef == nullptr) return false;
 
-    // базовый объект — ребро
+    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅ
     if (!thDef->SetBaseObject(edgeEntity))
         return false;
 
-    // скажем KOMPAS-у что мы явно задаём грани начала/конца
+    // пїЅпїЅпїЅпїЅпїЅпїЅ KOMPAS-пїЅ пїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ/пїЅпїЅпїЅпїЅпїЅ
     thDef->PutfaceValue(VARIANT_TRUE);
     thDef->SetFaceBegin(facePlus);
     thDef->SetFaceEnd(faceMinus);
 
-    // параметры резьбы
+    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
     thDef->PutautoDefinDr(VARIANT_FALSE);
     thDef->Putdr(diam);
     thDef->Putp(pitch);
     thDef->Putlength(length);
 
-    // пробуем создать
+    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
     return threadEnt->Create() ? true : false;
 }
 
@@ -62,10 +62,10 @@ static bool ParseThreadMetric(const CString& thread, double& outDiam, double& ou
 
 static void DrawHexagon2D(ksDocument2DPtr doc2d, double D)
 {
-    // Правильный шестиугольник через радиус описанной окружности R = D/2
+    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ R = D/2
     const double R = D * 0.5;
 
-    // Повернём на 30°, чтобы были “плоские грани” горизонтально (как у гайки)
+    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ 30пїЅ, пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅ)
     const double a0 = 30.0 * 3.14159265358979323846 / 180.0;
 
     double x[6], y[6];
@@ -76,7 +76,7 @@ static void DrawHexagon2D(ksDocument2DPtr doc2d, double D)
         y[i] = R * std::sin(a);
     }
 
-    // 6 отрезков
+    // 6 пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
     for (int i = 0; i < 6; ++i)
     {
         int j = (i + 1) % 6;
@@ -116,7 +116,7 @@ static bool AddThreadAutoOnLastCylinder(ksPartPtr part,
     if (edges == nullptr) return false;
 
     long cnt = edges->GetCount();
-    for (long i = cnt - 1; i >= 0; --i) // идём с конца
+    for (long i = cnt - 1; i >= 0; --i) // пїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅ
     {
         ksEntityPtr e = edges->GetByIndex(i);
         if (e == nullptr) continue;
@@ -126,14 +126,14 @@ static bool AddThreadAutoOnLastCylinder(ksPartPtr part,
 
         if (!ed->IsCircle()) continue;
 
-        // пропускаем первые N круговых рёбер
+        // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ N пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
         if (skipCircularEdgesFromEnd > 0)
         {
             --skipCircularEdgesFromEnd;
             continue;
         }
 
-        // пытаемся создать резьбу на "следующем" круговом ребре
+        // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ "пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ" пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
         if (TryAddThreadOnCircularEdge(part, e, length, diam, pitch))
             return true;
     }
@@ -160,7 +160,7 @@ static ksEntityPtr FindLastCircularEdge(ksPartPtr part)
         if (ed == nullptr) continue;
 
         if (ed->IsCircle())
-            lastCircleEdge = e; // запоминаем последнее
+            lastCircleEdge = e; // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
     }
 
     return lastCircleEdge;
@@ -184,8 +184,8 @@ static bool BossExtrude(ksPartPtr part, ksEntityPtr sketch, double depth)
 
     if (!def->SetSketch(sketch)) return false;
 
-    // Выдавить "вперёд" на depth
-    // etBlind должен быть определён после подключения 3D констант
+    // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ "пїЅпїЅпїЅпїЅпїЅ" пїЅпїЅ depth
+    // etBlind пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ 3D пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
     if (!def->SetSideParam(VARIANT_TRUE, etBlind, depth, 0.0, VARIANT_FALSE)) return false;
 
     return boss->Create() ? true : false;
@@ -206,24 +206,22 @@ static bool CutExtrude(ksPartPtr part, ksEntityPtr sketch, double depth)
     return cut->Create() ? true : false;
 }
 
-static bool CreateOffsetPlaneXOY(ksPartPtr part, double offset, ksEntityPtr& outPlane)
+static bool CreateOffsetPlaneXOY(ksPartPtr part, double offset, ksEntityPtr& outPlane,
+    VARIANT_BOOL direction = VARIANT_TRUE)
 {
-    // Создаём смещённую плоскость от XOY на offset
     ksEntityPtr basePlane = part->GetDefaultEntity(o3d_planeXOY);
-    if (basePlane == nullptr) return false;
+    if (!basePlane) return false;
 
     outPlane = part->NewEntity(o3d_planeOffset);
-    if (outPlane == nullptr) return false;
+    if (!outPlane) return false;
 
     ksPlaneOffsetDefinitionPtr def = outPlane->GetDefinition();
-    if (def == nullptr) return false;
+    if (!def) return false;
 
     if (!def->SetPlane(basePlane)) return false;
 
-    // ВАЖНО: у COM-свойств часто нет оператора "=", используем Put...
-    // В вашей версии названия обычно в стиле Putoffset / Putdirection (как PutVisible)
     def->Putoffset(offset);
-    def->Putdirection(VARIANT_TRUE);
+    def->Putdirection(direction);
 
-    return outPlane->Create() ? true : false;
+    return outPlane->Create() == VARIANT_TRUE;
 }

@@ -34,7 +34,7 @@ public:
 	void OnBnClickedBuild();
 
 	int m_d, m_d2, m_D, m_D1, m_D2, m_B1, m_l;
-	float m_d1;
+	double m_d1;
 	CString m_thread;
 
 	afx_msg void OnBnClickedBuildBtn();
