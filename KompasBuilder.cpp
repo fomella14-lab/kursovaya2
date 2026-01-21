@@ -346,7 +346,7 @@ static bool CutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIANT_BOO
 // Вырезание "на глубину" (для зенковки)
 static bool CreateCutExtrudeBlind(ksPartPtr part, ksEntityPtr sketch, double depth, VARIANT_BOOL side1)
 {
-    if (!part || !sketch || depth <= 0.0) return false;
+    //if (!part || !sketch || depth <= 0.0) return false;
 
     ksEntityPtr cut = part->NewEntity(o3d_cutExtrusion);
     if (!cut) return false;
@@ -356,7 +356,8 @@ static bool CreateCutExtrudeBlind(ksPartPtr part, ksEntityPtr sketch, double dep
 
     if (!def->SetSketch(sketch)) return false;
 
-    if (!def->SetSideParam(side1, etBlind, depth, 0.0, VARIANT_FALSE)) return false;
+    //if (!def->SetSideParam(side1, etBlind, depth, 0.0, VARIANT_FALSE)) return false;
+    def->SetSideParam(VARIANT_FALSE, etBlind, 3.0, 0.0, VARIANT_FALSE);
 
     return cut->Create() == VARIANT_TRUE;
 }
@@ -564,6 +565,42 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
         AfxMessageBox(L"Не удалось выдавить цилиндр ØD на l.");
         return false;
     }
+
+
+    // -------------------- ПУНКТ 2: Ød вырезать на +3 по Z --------------------
+    if (d <= 0)
+    {
+        AfxMessageBox(L"Некорректный d для пункта 2 (должен быть > 0).");
+        return false;
+    }
+
+    ksEntityPtr sketchCut_d;
+    ksSketchDefinitionPtr skDefCut_d;
+    ksDocument2DPtr doc2dCut_d;
+
+    if (!CreateSketchOnPlane(part, planeXOY, sketchCut_d, skDefCut_d, doc2dCut_d))
+    {
+        AfxMessageBox(L"Не удалось создать эскиз для выреза Ød.");
+        return false;
+    }
+
+    // окружность Ød в центре
+    doc2dCut_d->ksCircle(0.0, 0.0, (double)d / 2.0, 1);
+
+    if (!FinishSketch(skDefCut_d))
+    {
+        AfxMessageBox(L"Не удалось завершить эскиз для выреза Ød.");
+        return false;
+    }
+
+    const double cutDepth = 3.0;
+
+        if (!CreateCutExtrudeBlind(part, sketchCut_d, 3.0, VARIANT_TRUE))
+        {
+            AfxMessageBox(L"Не удалось выполнить вырез Ød на 3 мм.");
+            return false;
+        }
+    
 
     return true;
 }
