@@ -320,7 +320,7 @@ static void Draw3HolesOnBoltCircle180(ksDocument2DPtr doc2d, double D1, double h
     // третье было (x,-y) -> (-x, y)
     doc2d->ksCircle(-x, y, holeDiam / 2.0, 1);
 }
-static bool CutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIANT_BOOL dir)
+static bool CreateCutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIANT_BOOL dir, VARIANT_BOOL bothSides)
 {
     if (!part || !sketch) return false;
 
@@ -332,14 +332,19 @@ static bool CutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIANT_BOO
 
     if (!def->SetSketch(sketch)) return false;
 
-    // ключ: последний параметр VARIANT_TRUE => в обе стороны
-    if (!def->SetSideParam(VARIANT_TRUE, etThroughAll, 0.0, 0.0, VARIANT_TRUE)) return false;
+    // если включить "в обе стороны", dir игнорируется
+    if (!def->SetSideParam(dir, etThroughAll, 0.0, 0.0, bothSides)) return false;
 
     return cut->Create() == VARIANT_TRUE;
 }
 
-// Вырезание “на глубину” (для зенковки)
-static bool CutExtrudeBlind(ksPartPtr part, ksEntityPtr sketch, double depth, VARIANT_BOOL dir)
+static bool CutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIANT_BOOL dir)
+{
+    return CreateCutExtrudeThroughAll(part, sketch, dir, VARIANT_FALSE);
+}
+
+// Вырезание "на глубину" (для зенковки)
+static bool CreateCutExtrudeBlind(ksPartPtr part, ksEntityPtr sketch, double depth, VARIANT_BOOL side1)
 {
     if (!part || !sketch || depth <= 0.0) return false;
 
@@ -351,9 +356,14 @@ static bool CutExtrudeBlind(ksPartPtr part, ksEntityPtr sketch, double depth, VA
 
     if (!def->SetSketch(sketch)) return false;
 
-    if (!def->SetSideParam(dir, etBlind, depth, 0.0, VARIANT_FALSE)) return false;
+    if (!def->SetSideParam(side1, etBlind, depth, 0.0, VARIANT_FALSE)) return false;
 
     return cut->Create() == VARIANT_TRUE;
+}
+
+static bool CutExtrudeBlind(ksPartPtr part, ksEntityPtr sketch, double depth, VARIANT_BOOL dir)
+{
+    return CreateCutExtrudeBlind(part, sketch, depth, dir);
 }
 
 
@@ -444,16 +454,16 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
     }
 
     // -------------------- ШАГ 4: 3 ОТВЕРСТИЯ + ЗЕНКОВКА --------------------
-    // Плоскость сверху (XOY + h)
+
+    // 4.1) Отверстия Ød1 (сквозь)
+    //ksEntityPtr planeXOY = part->GetDefaultEntity(o3d_planeXOY);
     ksEntityPtr planeTop;
-    if (!CreateOffsetPlaneXOY(part, h, planeTop/*, VARIANT_FALSE*/))
+    if (!CreateOffsetPlaneXOY(part, h, planeTop, VARIANT_TRUE))
     {
         AfxMessageBox(L"Не удалось создать верхнюю плоскость.");
         return false;
     }
-
-    // 4.1) Отверстия Ød1 (сквозь)
-    ksEntityPtr topFace = FindLargestPlanarFace(part);
+    ksEntityPtr topFace = planeXOY;
     if (!topFace)
     {
         AfxMessageBox(L"Не удалось найти плоскую грань для эскиза.");
@@ -464,7 +474,7 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
     ksSketchDefinitionPtr skDefHoles;
     ksDocument2DPtr doc2dHoles;
 
-    if (!CreateSketchOnPlane(part, topFace, sketchHoles, skDefHoles, doc2dHoles))
+    if (!CreateSketchOnPlane(part, planeXOY, sketchHoles, skDefHoles, doc2dHoles))
     {
         AfxMessageBox(L"Не удалось создать эскиз на грани.");
         return false;
@@ -477,7 +487,7 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
         AfxMessageBox(L"Не удалось завершить эскиз отверстий.");
         return false;
     }
-    if (!CutExtrudeThroughAll(part, sketchHoles, VARIANT_TRUE))
+    if (!CutExtrudeThroughAll(part, sketchHoles, VARIANT_FALSE))
     //if (!CutThroughAll_AutoDir(part, sketchHoles))
     {
         AfxMessageBox(L"Не удалось вырезать отверстия Ød1.");
@@ -489,7 +499,7 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
     ksSketchDefinitionPtr skDefCsk;
     ksDocument2DPtr doc2dCsk;
 
-    if (!CreateSketchOnPlane(part, topFace, sketchCsk, skDefCsk, doc2dCsk))
+    if (!CreateSketchOnPlane(part, planeXOY, sketchCsk, skDefCsk, doc2dCsk))
     {
         AfxMessageBox(L"Не удалось создать эскиз зенковки.");
         return false;
@@ -503,8 +513,8 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
         return false;
     }
 
-    const double cskDepth = 1.0; // если надо — меняй
-    if (!CutExtrudeBlind(part, sketchCsk, cskDepth, VARIANT_FALSE))
+    const double cskDepth = 1.5; // если надо - меняй
+    if (!CreateCutExtrudeBlind(part, sketchCsk, cskDepth, VARIANT_FALSE))
     {
         AfxMessageBox(L"Не удалось выполнить зенковку Ød2.");
         return false;

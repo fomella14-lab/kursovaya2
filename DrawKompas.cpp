@@ -223,5 +223,33 @@ static bool CreateOffsetPlaneXOY(ksPartPtr part, double offset, ksEntityPtr& out
     def->Putoffset(offset);
     def->Putdirection(direction);
 
+
+    return outPlane->Create() == VARIANT_TRUE;
+}
+static bool CreateOffsetPlaneXOY_Gnezdo(ksPartPtr part, double offset, ksEntityPtr& outPlane,
+    VARIANT_BOOL direction = VARIANT_TRUE)
+{
+    if (!part) return false;
+
+    ksEntityPtr basePlane = part->GetDefaultEntity(o3d_planeXOY);
+    if (!basePlane) return false;
+
+    outPlane = part->NewEntity(o3d_planeOffset);
+    if (!outPlane) return false;
+
+    ksPlaneOffsetDefinitionPtr def = outPlane->GetDefinition();
+    if (!def) return false;
+
+    if (!def->SetPlane(basePlane)) return false;
+
+    // offset всегда по модулю
+    const double off = fabs(offset);
+
+    // direction задаёт сторону: TRUE => +off, FALSE => -off
+    def->Putoffset(direction == VARIANT_TRUE ? off : -off);
+
+    // НОРМАЛЬ/ориентация плоскости фиксируем: всегда TRUE
+    def->Putdirection(VARIANT_TRUE);
+
     return outPlane->Create() == VARIANT_TRUE;
 }
