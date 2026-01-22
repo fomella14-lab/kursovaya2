@@ -625,5 +625,13 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
             AfxMessageBox(L"Не удалось четатам.");
             return false;
         }
+
+        double thDiam = 0.0, thPitch = 0.0;
+        if (ParseThreadMetric(thread, thDiam, thPitch))
+        {
+            AddThreadAutoOnLastCylinder(part, l * 0.6, thDiam, thPitch, 0);
+        }
+
+
     return true;
 }

@@ -116,7 +116,7 @@ static bool AddThreadAutoOnLastCylinder(ksPartPtr part,
     if (edges == nullptr) return false;
 
     long cnt = edges->GetCount();
-    for (long i = cnt - 1; i >= 0; --i) // ��� � �����
+    for (long i = cnt - 1; i >= 0; --i) 
     {
         ksEntityPtr e = edges->GetByIndex(i);
         if (e == nullptr) continue;
@@ -126,14 +126,11 @@ static bool AddThreadAutoOnLastCylinder(ksPartPtr part,
 
         if (!ed->IsCircle()) continue;
 
-        // ���������� ������ N �������� ����
         if (skipCircularEdgesFromEnd > 0)
         {
             --skipCircularEdgesFromEnd;
             continue;
         }
-
-        // �������� ������� ������ �� "���������" �������� �����
         if (TryAddThreadOnCircularEdge(part, e, length, diam, pitch))
             return true;
     }

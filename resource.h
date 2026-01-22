@@ -9,6 +9,7 @@
 #define IDD_GAIKA_DLG                   310
 #define IDD_DIALOG_SHAIBA               312
 #define IDD_DIALOG_GNEZDA               314
+#define IDD_SB_DLG                      316
 #define IDC_COMBO1                      1003
 #define IDC_LIST1                       1005
 #define IDC_BUILD                       1006
@@ -18,15 +19,18 @@
 #define IDC_COMBO_L                     1011
 #define IDC_LIST_OST                    1012
 #define IDC_BUILD_BTN                   1013
+#define IDC_COMBO_SB_ISP                1014
+#define IDC_LIST_SB                     1015
+#define IDC_BUTTON_BUILD                1016
 #define ID_OPEN_KOMPAS_TEST             32771
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        316
+#define _APS_NEXT_RESOURCE_VALUE        318
 #define _APS_NEXT_COMMAND_VALUE         32772
-#define _APS_NEXT_CONTROL_VALUE         1014
+#define _APS_NEXT_CONTROL_VALUE         1017
 #define _APS_NEXT_SYMED_VALUE           310
 #endif
 #endif
