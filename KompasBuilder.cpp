@@ -6,7 +6,9 @@
 
 extern CKompasSession g_KompasSession;
 
-bool BuildShaibaInKompas(int d, int D, double s)
+
+
+bool BuildShaibaInKompas(int d, int D, double s, bool sborka, ksDocument3DPtr* outDoc3D)
 {
     ksDocument3DPtr doc3D;
     ksPartPtr part;
@@ -75,12 +77,13 @@ bool BuildShaibaInKompas(int d, int D, double s)
         AfxMessageBox(L"Не удалось сделать отверстие.");
         return false;
     }
-
+    
+    if (sborka == true) *outDoc3D = doc3D;
     return true;
 }
 
 bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
-    double D, double s, int l)
+    double D, double s, int l, bool sborka, ksDocument3DPtr* outDoc3D)
 {
     ksDocument3DPtr doc3D;
     ksPartPtr part;
@@ -136,6 +139,8 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
         if (!FinishSketch(skDefHole)) return false;
 
         if (!CutExtrude(part, sketchHole, l + 1.0)) return false;
+
+        if (sborka == true) *outDoc3D = doc3D;
 
         return true;
     }
@@ -202,6 +207,8 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
         if (!FinishSketch(skDefHole)) return false;
 
         if (!CutExtrude(part, sketchHole, l + 1.0)) return false;
+
+        if (sborka == true) *outDoc3D = doc3D;
 
         return true;
     }
@@ -383,13 +390,12 @@ static bool CutBlind_AutoDir(ksPartPtr part, ksEntityPtr sketch, double depth)
 }
 
 
-// ОСНОВНАЯ ФУНКЦИЯ ПО ТВОИМ ШАГАМ
-// ------------------------------------------------------------
-bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1, int D2, int B1, int l, int int_thread)
+
+bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1, int D2, int B1, int l, int int_thread, bool sborka, ksDocument3DPtr* outDoc3D)
 {
     VARIANT_BOOL po_z = VARIANT_FALSE;
     VARIANT_BOOL protiv_z = VARIANT_TRUE;
-    // 0) Получаем Part через глобальную сессию
+
     ksDocument3DPtr doc3D;
     ksPartPtr part;
     if (!g_KompasSession.CreateNewPart(doc3D, part))
@@ -632,6 +638,7 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
             AddThreadAutoOnLastCylinder(part, l * 0.6, thDiam, thPitch, 0);
         }
 
+        if (sborka == true) *outDoc3D = doc3D;
 
     return true;
 }

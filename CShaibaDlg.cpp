@@ -156,6 +156,6 @@ void CShaibaDlg::OnBnClickedButton1()
     int D = ReadIntFromCombo(m_combo_D);
     double s = ReadDoubleFromCombo(m_combo_s);
 
-    if (!BuildShaibaInKompas(d, D, s))
+    if (!BuildShaibaInKompas(d, D, s, false))
         return;
 }

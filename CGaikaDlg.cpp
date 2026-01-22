@@ -193,7 +193,7 @@ void CGaikaDlg::OnBnClickedBuild()
     }
 
     // 3) Запуск построения в KOMPAS
-    bool ok = BuildGaikaInKompas(m_exec, m_m, m_d, m_thread, m_D, m_s, m_l);
+    bool ok = BuildGaikaInKompas(m_exec, m_m, m_d, m_thread, m_D, m_s, m_l, false);
     if (!ok)
     {
         AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");

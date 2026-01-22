@@ -31,7 +31,6 @@ public:
 
 	bool ApplyTableCommon();
 
-	void OnBnClickedBuild();
 
 	int m_d, m_d2, m_D, m_D1, m_D2, m_B1, m_l, m_int_thread;
 	double m_d1;

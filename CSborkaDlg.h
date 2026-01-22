@@ -26,4 +26,16 @@ public:
 	CListBox m_list_param;
 	afx_msg void OnCbnSelchangeComboSbIsp();
 	afx_msg void OnBnClickedBuild();
+	virtual BOOL OnInitDialog();
+
+	CString diam_param;
+	int shaiba1, shaiba2, tpsize;
+	int d, d1, D1, L_max, B, B1, rez1;
+	double d2, D, rez2;
+private:
+	void FillParamsList();
+
+	bool ApplyTableCommon();
+public:
+	afx_msg void OnBnClickedOk();
 };
