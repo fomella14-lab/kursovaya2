@@ -37,4 +37,5 @@ public:
 	CString m_thread;
 
 	afx_msg void OnBnClickedBuildBtn();
+	bool GnezdoForSborka(int sb_d1, ksDocument3DPtr& outDoc3D);
 };

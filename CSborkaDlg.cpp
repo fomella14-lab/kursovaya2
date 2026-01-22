@@ -5,6 +5,7 @@
 #include "kursovaya2.h"
 #include "afxdialogex.h"
 #include "CSborkaDlg.h"
+#include "CGnezdoDlg.h"
 
 
 // Диалоговое окно CSborkaDlg
@@ -196,4 +197,8 @@ void CSborkaDlg::OnBnClickedBuild()
     //{
     //    AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
     //}
+
+    ksDocument3DPtr doc3D;     
+    CGnezdoDlg dlg;
+    dlg.GnezdoForSborka(tpsize, doc3D);
 }

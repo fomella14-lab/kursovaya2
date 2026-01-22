@@ -171,4 +171,28 @@ void CGnezdoDlg::OnBnClickedBuildBtn()
     {
         AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
     }
+
+}
+
+bool CGnezdoDlg::GnezdoForSborka(int sb_d1, ksDocument3DPtr& outDoc3D)
+{
+    switch(sb_d1)
+    {
+    case 16: m_l = 18; break;
+    case 27: m_l = 26; break;
+    case 42: m_l = 35; break;
+    case 52: m_l = 39; break;
+    
+    default:
+        AfxMessageBox(L"неправильный параметр ml.");
+        return false;
+    }
+    ApplyTableCommon();
+    bool ok = BuildGnezdoInKompas(m_thread, m_d, m_d1, m_d2, m_D, m_D1, m_D2, m_B1, m_l, m_int_thread, true, outDoc3D);
+    if (!ok)
+    {
+        AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
+    }
+    return true;
+
 }

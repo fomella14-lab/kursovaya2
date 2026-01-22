@@ -6,9 +6,25 @@
 
 extern CKompasSession g_KompasSession;
 
+bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D, double s, int l, bool sborka)
+{
+    ksDocument3DPtr dummy;
+    return BuildGaikaInKompas(exec, m, d, thread, D, s, l, sborka, dummy);
+}
 
+bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1, int D2, int B1, int l, int int_thread, bool sborka)
+{
+    ksDocument3DPtr dummy;
+    return BuildGnezdoInKompas(thread, d, d1, d2, D, D1, D2, B1, l, int_thread, sborka, dummy);
+}
 
-bool BuildShaibaInKompas(int d, int D, double s, bool sborka, ksDocument3DPtr* outDoc3D)
+bool BuildShaibaInKompas(int d, int D, double s, bool sborka)
+{
+    ksDocument3DPtr dummy;
+    return BuildShaibaInKompas(d, D, s, sborka, dummy);
+}
+
+bool BuildShaibaInKompas(int d, int D, double s, bool sborka, ksDocument3DPtr& outDoc3D)
 {
     ksDocument3DPtr doc3D;
     ksPartPtr part;
@@ -83,7 +99,7 @@ bool BuildShaibaInKompas(int d, int D, double s, bool sborka, ksDocument3DPtr* o
 }
 
 bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
-    double D, double s, int l, bool sborka, ksDocument3DPtr* outDoc3D)
+    double D, double s, int l, bool sborka, ksDocument3DPtr& outDoc3D)
 {
     ksDocument3DPtr doc3D;
     ksPartPtr part;
@@ -391,7 +407,7 @@ static bool CutBlind_AutoDir(ksPartPtr part, ksEntityPtr sketch, double depth)
 
 
 
-bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1, int D2, int B1, int l, int int_thread, bool sborka, ksDocument3DPtr* outDoc3D)
+bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1, int D2, int B1, int l, int int_thread, bool sborka, ksDocument3DPtr& outDoc3D)
 {
     VARIANT_BOOL po_z = VARIANT_FALSE;
     VARIANT_BOOL protiv_z = VARIANT_TRUE;
@@ -639,6 +655,7 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
         }
 
         if (sborka == true) *outDoc3D = doc3D;
+        else return false;
 
     return true;
 }
