@@ -45,4 +45,5 @@ public:
 	afx_msg void OnBnClickedOk();
 	afx_msg void OnCbnSelchangeCombo1();
 	afx_msg void OnBnClickedBuild();
+	bool GailkaForSborka(int sb_d1, ksDocument3DPtr& outDoc3D, int isp);
 };

@@ -6,6 +6,8 @@
 #include "afxdialogex.h"
 #include "CSborkaDlg.h"
 #include "CGnezdoDlg.h"
+#include "CGaikaDlg.h"
+#include "CShaibaDlg.h"
 
 
 // Диалоговое окно CSborkaDlg
@@ -24,9 +26,10 @@ CSborkaDlg::~CSborkaDlg()
 
 void CSborkaDlg::DoDataExchange(CDataExchange* pDX)
 {
-	CDialogEx::DoDataExchange(pDX);
-	DDX_Control(pDX, IDC_COMBO_SB_ISP, m_combo_size);
-	DDX_Control(pDX, IDC_LIST_SB, m_list_param);
+    CDialogEx::DoDataExchange(pDX);
+    DDX_Control(pDX, IDC_COMBO_SB_ISP, m_combo_size);
+    DDX_Control(pDX, IDC_LIST_SB, m_list_param);
+    DDX_Control(pDX, IDC_COMBO_GISP, m_combo_gisp);
 }
 
 
@@ -34,6 +37,7 @@ BEGIN_MESSAGE_MAP(CSborkaDlg, CDialogEx)
 	ON_CBN_SELCHANGE(IDC_COMBO_SB_ISP, &CSborkaDlg::OnCbnSelchangeComboSbIsp)
 	ON_BN_CLICKED(IDC_BUTTON_BUILD, &CSborkaDlg::OnBnClickedBuild)
     ON_BN_CLICKED(IDOK, &CSborkaDlg::OnBnClickedOk)
+    ON_CBN_SELCHANGE(IDC_COMBO_GISP, &CSborkaDlg::OnCbnSelchangeComboGisp)
 END_MESSAGE_MAP()
 
 
@@ -65,6 +69,9 @@ BOOL CSborkaDlg::OnInitDialog()
 
 	// 4. Заполняем список параметров
 	FillParamsList();
+
+    m_combo_gisp.AddString(L"1");
+    m_combo_gisp.AddString(L"2");
 
 	return TRUE;  // return TRUE unless you set the focus to a control
 	// Исключение: страница свойств OCX должна возвращать значение FALSE
@@ -227,8 +234,59 @@ void CSborkaDlg::OnBnClickedBuild()
     }
 
 
-    ksDocument3DPtr doc3D;     
-    CGnezdoDlg dlg;
-    dlg.GnezdoForSborka(tpsize, doc3D);
-    SaveSome(doc3D, (L"Gnezdo"), (L"Detail"));
+    ksDocument3DPtr doc3D_gn;     
+    CGnezdoDlg dlg_gnezdo;
+    dlg_gnezdo.GnezdoForSborka(tpsize, doc3D_gn);
+    SaveSome(doc3D_gn, (L"Gnezdo"), (L"Detail"));
+
+    ksDocument3DPtr doc3D_sh1, doc3D_sh2;
+    CShaibaDlg dlg_sh;
+    dlg_sh.ShaibaForSborka(shaiba2, doc3D_sh1, doc3D_sh2);
+    SaveSome(doc3D_sh1, (L"Shaiba1"), (L"Detail"));
+    SaveSome(doc3D_sh2, (L"Shaiba2"), (L"Detail"));
+
+
+    ksDocument3DPtr doc3D_ga;
+    CGaikaDlg dlg_ga;
+    dlg_ga.GailkaForSborka(tpsize, doc3D_ga, isp);
+    SaveSome(doc3D_ga, (L"Gaika"), (L"Detail"));
 }
+
+void CSborkaDlg::OnCbnSelchangeComboGisp()
+{
+    int sel = m_combo_gisp.GetCurSel();
+    if (sel < 0)
+        return;
+
+    CString text;
+    m_combo_gisp.GetLBText(sel, text);
+    isp = _wtoi(text);
+}
+
+//bool InsertPartToAssembly(ksDocument3DPtr asmDoc, const CString& partPath, ksEntityPtr& outCompEnt)
+//{
+//    if (!asmDoc) return false;
+//
+//    // 1) Получаем Part сборки
+//    ksPartPtr asmPart = asmDoc->GetPart(o3d_part);
+//    if (!asmPart) return false;
+//
+//    // 2) Создаём сущность "Компонент"
+//    ksEntityPtr compEnt = asmPart->NewEntity(o3d_component);
+//    if (!compEnt) return false;
+//
+//    // 3) Получаем definition компонента
+//    ksComponentDefinitionPtr compDef = compEnt->GetDefinition();
+//    if (!compDef) return false;
+//
+//    // 4) Указываем путь к файлу детали/подсборки
+//    // В некоторых версиях это SetFileName / PutFileName / fileName = ...
+//    compDef->SetFileName(_bstr_t(partPath));
+//
+//    // 5) Создаём компонент в сборке
+//    if (compEnt->Create() != VARIANT_TRUE)
+//        return false;
+//
+//    outCompEnt = compEnt;
+//    return true;
+//}

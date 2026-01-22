@@ -194,5 +194,4 @@ bool CGnezdoDlg::GnezdoForSborka(int sb_d1, ksDocument3DPtr& outDoc3D)
         AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
     }
     return true;
-
 }

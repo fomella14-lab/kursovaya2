@@ -41,4 +41,7 @@ private:
 	bool ApplyTableCommon();
 public:
 	afx_msg void OnBnClickedOk();
+	CComboBox m_combo_gisp;
+	afx_msg void OnCbnSelchangeComboGisp();
+	int isp = 1;
 };

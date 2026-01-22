@@ -37,6 +37,9 @@ private:
     static CString Cur(CComboBox& cb);
     static void Fill(CComboBox& cb, std::initializer_list<LPCWSTR> items);
     static void FillKeep(CComboBox& cb, std::initializer_list<LPCWSTR> items, const CString& keep);
+    void Updated();
 public:
     afx_msg void OnBnClickedButton1();
+    void SetSForParam(const CString& D, const CString& d, double& s);
+    bool ShaibaForSborka(int D, ksDocument3DPtr& outDoc3D1, ksDocument3DPtr& outDoc3D2);
 };

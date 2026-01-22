@@ -22,6 +22,7 @@
 #define IDC_COMBO_SB_ISP                1014
 #define IDC_LIST_SB                     1015
 #define IDC_BUTTON_BUILD                1016
+#define IDC_COMBO_GISP                  1017
 #define ID_OPEN_KOMPAS_TEST             32771
 
 // Next default values for new objects
@@ -30,7 +31,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        318
 #define _APS_NEXT_COMMAND_VALUE         32772
-#define _APS_NEXT_CONTROL_VALUE         1017
+#define _APS_NEXT_CONTROL_VALUE         1018
 #define _APS_NEXT_SYMED_VALUE           310
 #endif
 #endif

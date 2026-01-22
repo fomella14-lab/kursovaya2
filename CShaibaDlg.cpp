@@ -24,7 +24,16 @@ BEGIN_MESSAGE_MAP(CShaibaDlg, CDialogEx)
     ON_BN_CLICKED(IDC_BUTTON1, &CShaibaDlg::OnBnClickedButton1)
 END_MESSAGE_MAP()
 
+BOOL CShaibaDlg::OnInitDialog()
+{
+    CDialogEx::OnInitDialog();
 
+    // d (из твоей таблицы)
+    Fill(m_combo_d, { L"5",L"8",L"10",L"12",L"14",L"16",L"18",L"20",L"22",L"24",L"26",L"28",L"30",L"32" });
+
+    UpdateD();
+    return TRUE;
+}
 int ReadIntFromCombo(CComboBox& combo)
 {
     int sel = combo.GetCurSel();
@@ -77,6 +86,29 @@ void CShaibaDlg::FillKeep(CComboBox& cb, std::initializer_list<LPCWSTR> items, c
     if (cb.GetCount() > 0) cb.SetCurSel(sel >= 0 ? sel : 0);
 }
 
+void CShaibaDlg::Updated()
+{
+    if (m_lock) return;
+    m_lock = true;
+
+    CString keepd = Cur(m_combo_d);
+    CString D = Cur(m_combo_D);
+
+    if (D == L"14")
+        FillKeep(m_combo_d, { L"8" }, keepd);
+
+    else if (D == L"24")
+        FillKeep(m_combo_d, { L"12", L"14", L"16" }, keepd);
+
+    else if (D == L"38")
+        FillKeep(m_combo_d, { L"20", L"22", L"24", L"26", L"28", L"18" }, keepd);
+
+    else if (D == L"48")
+        FillKeep(m_combo_d, { L"30", L"32", L"38" }, keepd);
+
+    m_lock = false;
+}
+
 // d -> D + s
 void CShaibaDlg::UpdateD()
 {
@@ -86,9 +118,7 @@ void CShaibaDlg::UpdateD()
     CString d = Cur(m_combo_d);
     CString keepD = Cur(m_combo_D);
 
-    if (d == L"5")  FillKeep(m_combo_D, { L"14" }, keepD);
-    else if (d == L"8")  FillKeep(m_combo_D, { L"14" }, keepD);
-    else if (d == L"10") FillKeep(m_combo_D, { L"14" }, keepD);
+    if (((d == L"5") + (d == L"8") + (d == L"10")) == 1)  FillKeep(m_combo_D, { L"14" }, keepD);
 
     else if (d == L"12") FillKeep(m_combo_D, { L"18", L"20", L"24" }, keepD);
 
@@ -96,7 +126,7 @@ void CShaibaDlg::UpdateD()
 
     else if (d == L"16") FillKeep(m_combo_D, { L"24" }, keepD);
 
-    else if (d == L"18") FillKeep(m_combo_D, { L"30" }, keepD);
+    else if (d == L"18") FillKeep(m_combo_D, { L"24", L"30" }, keepD);
 
     else if (d == L"20") FillKeep(m_combo_D, { L"38" }, keepD);
 
@@ -104,7 +134,7 @@ void CShaibaDlg::UpdateD()
 
     else if (d == L"24") FillKeep(m_combo_D, { L"34", L"38" }, keepD);
 
-    else if (d == L"26") FillKeep(m_combo_D, { L"38" }, keepD);
+    else if ((d == L"28") + (d == L"26")>=1) FillKeep(m_combo_D, { L"38" }, keepD);
 
     else if (d == L"30") FillKeep(m_combo_D, { L"38", L"44", L"48" }, keepD);
 
@@ -114,39 +144,37 @@ void CShaibaDlg::UpdateD()
 
     UpdateS();       // после обновления D пересчитать s (по твоей логике)
     m_lock = false;
+
+
 }
 
 
 // (d,D) -> s
 void CShaibaDlg::UpdateS()
 {
+    if (m_lock) return;
+    m_lock = true;
+
     CString d = Cur(m_combo_d);
-    CString D = Cur(m_combo_D);
     CString keeps = Cur(m_combo_s);
 
-    // (d,D) -> s (ЗАПОЛНИ ПО ТАБЛИЦЕ)
-    if (D == L"14")                      FillKeep(m_combo_s, { L"1.5" }, keeps);
-    else if (d == L"12")                 FillKeep(m_combo_s, { L"1.5" }, keeps);
-    else if (D == L"20" || D == L"24" ||
-        D == L"30" || D == L"34" ||
-        D == L"38")                 FillKeep(m_combo_s, { L"2.0" }, keeps);
-    else if (D == L"44" || D == L"48")   FillKeep(m_combo_s, { L"3.0" }, keeps);
-    else                                 m_combo_s.ResetContent();
+    if ((d == L"5") || (d == L"8"))
+        FillKeep(m_combo_s, { L"1.5" }, keeps);
+    else if ((d == L"10") || (d == L"12") || (d == L"14") || (d == L"16") || (d == L"18") ||
+        (d == L"20") || (d == L"22") || (d == L"24") || (d == L"26") || (d == L"28"))
+        FillKeep(m_combo_s, { L"2.0" }, keeps);
+    else if ((d == L"30") || (d == L"32"))
+        FillKeep(m_combo_s, { L"3.0" }, keeps);
+    else
+        m_combo_s.ResetContent();
+
+    m_lock = false;
 }
 
 void CShaibaDlg::OnCbnSelchangeCombo_d() { UpdateD(); }
 void CShaibaDlg::OnCbnSelchangeCombo_D() { if (!m_lock) { m_lock = true; UpdateS(); m_lock = false; } }
 
-BOOL CShaibaDlg::OnInitDialog()
-{
-    CDialogEx::OnInitDialog();
 
-    // d (из твоей таблицы)
-    Fill(m_combo_d, { L"5",L"8",L"10",L"12",L"14",L"16",L"18",L"20",L"22",L"24",L"26",L"28",L"30",L"32" });
-
-    UpdateD();
-    return TRUE;
-}
 
 void CShaibaDlg::OnBnClickedButton1()
 {
@@ -158,4 +186,74 @@ void CShaibaDlg::OnBnClickedButton1()
 
     if (!BuildShaibaInKompas(d, D, s, false))
         return;
+}
+
+void CShaibaDlg::SetSForParam(const CString& D, const CString& d, double& s)
+{
+    int id = m_combo_d.FindStringExact(-1, d);
+    if (id != CB_ERR) m_combo_d.SetCurSel(id);
+
+    int iD = m_combo_D.FindStringExact(-1, D);
+    if (iD != CB_ERR) m_combo_D.SetCurSel(iD);
+
+    UpdateS();
+    m_combo_s.SetCurSel(0);
+    s = ReadDoubleFromCombo(m_combo_s);
+}
+
+static std::vector<int> GetAllowed_d_For_D(int D)
+{
+    switch (D)
+    {
+    case 14: return { 8 };                     
+    case 24: return { 12, 14, 16 };
+    case 38: return { 18, 20, 22, 24, 26, 28 };
+    case 48: return { 30, 32, 38 };              
+    default: return {};
+    }
+}
+
+static double GetS_For_d(int d)
+{
+    if (d == 5 || d == 8) return 1.5;
+    if (d == 10 || d == 12 || d == 14 || d == 16 || d == 18 || d == 20 ||
+        d == 22 || d == 24 || d == 26 || d == 28) return 2.0;
+    if (d == 30 || d == 32) return 3.0;
+    return 0.0;
+}
+
+bool CShaibaDlg::ShaibaForSborka(int D, ksDocument3DPtr& outDoc3D1, ksDocument3DPtr& outDoc3D2)
+{
+    auto ds = GetAllowed_d_For_D(D);
+    if (ds.empty())
+    {
+        AfxMessageBox(L"Для этого D нет допустимых d.");
+        return false;
+    }
+
+    // нужны “два первых”
+    int d0 = ds[0];
+    int d1 = (ds.size() >= 2) ? ds[1] : ds[0];
+
+    // шайба 1
+    double s0 = GetS_For_d(d0);
+    if (s0 <= 0.0)
+    {
+        AfxMessageBox(L"Не удалось определить s по d0.");
+        return false;
+    }
+    if (!BuildShaibaInKompas(d0, D, s0, true, outDoc3D1))
+        return false;
+
+    // шайба 2
+    double s1 = GetS_For_d(d1);
+    if (s1 <= 0.0)
+    {
+        AfxMessageBox(L"Не удалось определить s по d1.");
+        return false;
+    }
+    if (!BuildShaibaInKompas(d1, D, s1, true, outDoc3D2))
+        return false;
+
+    return true;
 }

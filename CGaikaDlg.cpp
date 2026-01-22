@@ -199,3 +199,25 @@ void CGaikaDlg::OnBnClickedBuild()
         AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
     }
 }
+
+bool CGaikaDlg::GailkaForSborka(int sb_d1, ksDocument3DPtr& outDoc3D, int isp)
+{
+    switch (sb_d1)
+    {
+    case 16: m_d = 10; break;
+    case 27: m_d = 20; break;
+    case 42: m_d = 32; break;
+    case 52: m_d = 40; break;
+
+    default:
+        AfxMessageBox(L"неправильный параметр d.");
+        return false;
+    }
+    ApplyTableCommon();
+    bool ok = BuildGaikaInKompas(isp, m_m, m_d, m_thread, m_D, m_s, m_l, true, outDoc3D);
+    if (!ok)
+    {
+        AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
+    }
+    return true;
+}
