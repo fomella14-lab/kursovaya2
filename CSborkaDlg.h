@@ -25,7 +25,10 @@ public:
 	CComboBox m_combo_size;
 	CListBox m_list_param;
 	afx_msg void OnCbnSelchangeComboSbIsp();
-	afx_msg void OnBnClickedBuild();
+	afx_msg
+
+	void SaveSome(ksDocument3DPtr doc3D, CString name, CString format);
+	void OnBnClickedBuild();
 	virtual BOOL OnInitDialog();
 
 	CString diam_param;

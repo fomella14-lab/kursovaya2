@@ -94,7 +94,7 @@ bool BuildShaibaInKompas(int d, int D, double s, bool sborka, ksDocument3DPtr& o
         return false;
     }
     
-    if (sborka == true) *outDoc3D = doc3D;
+    if (sborka == true) outDoc3D = doc3D;
     return true;
 }
 
@@ -156,7 +156,7 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
 
         if (!CutExtrude(part, sketchHole, l + 1.0)) return false;
 
-        if (sborka == true) *outDoc3D = doc3D;
+        if (sborka == true) outDoc3D = doc3D;
 
         return true;
     }
@@ -224,7 +224,7 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
 
         if (!CutExtrude(part, sketchHole, l + 1.0)) return false;
 
-        if (sborka == true) *outDoc3D = doc3D;
+        if (sborka == true) outDoc3D = doc3D;
 
         return true;
     }
@@ -654,7 +654,7 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
             AddThreadAutoOnLastCylinder(part, l * 0.6, thDiam, thPitch, 0);
         }
 
-        if (sborka == true) *outDoc3D = doc3D;
+        if (sborka == true) outDoc3D = doc3D;
         else return false;
 
     return true;

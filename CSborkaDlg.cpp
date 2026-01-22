@@ -170,9 +170,45 @@ bool CSborkaDlg::ApplyTableCommon()
     return true;
 }
 
+
+
+static CString MakeIndexedPath(const CString& folder, const CString& baseName, const CString& ext)
+{
+    // folder: "C:\\Temp\\KompasParts"
+    // baseName: "Gnezdo"
+    // ext: "m3d" (без точки)
+
+    for (int i = 1; i < 100000; ++i)
+    {
+        CString candidate;
+        candidate.Format(L"%s\\%s_%03d.%s", folder.GetString(), baseName.GetString(), i, ext.GetString());
+
+        if (!PathFileExistsW(candidate))
+            return candidate;
+    }
+
+    // на практике не дойдёт, но пусть будет
+    return folder + L"\\" + baseName + L"." + ext;
+}
+
+void CSborkaDlg::SaveSome(ksDocument3DPtr doc3D, CString name, CString format)
+{
+    CString folder = L"C:\\Temp\\KompasParts";
+    CString savePath;
+
+    if (format == L"Detail") savePath = MakeIndexedPath(folder, name, L"m3d");
+    else                     savePath = MakeIndexedPath(folder, name, L"a3d");
+
+    VARIANT_BOOL saved = doc3D->SaveAs(_bstr_t(savePath));
+    if (saved != VARIANT_TRUE)
+    {
+        AfxMessageBox(L"SaveAs вернул FALSE.");
+        return;
+    }
+}
+
 void CSborkaDlg::OnBnClickedBuild()
 {
-    // 1) Считываем d из ComboBox
     int sel = m_combo_size.GetCurSel();
     if (sel < 0)
     {
@@ -184,21 +220,15 @@ void CSborkaDlg::OnBnClickedBuild()
     m_combo_size.GetLBText(sel, text);
     tpsize = _wtoi(text);
 
-    // 2) Подставляем остальные параметры по таблице (резьба, D, s, l)
     if (!ApplyTableCommon())
     {
         AfxMessageBox(L"Нет данных таблицы для выбранного d.");
         return;
     }
 
-    // 3) Запуск построения в KOMPAS
-    //bool ok = BuildSborkaInKompas(tpsize, diam_param, d, d1,  d2, rez1, rez2, D, D1, L_max, B, B1, shaiba1, shaiba2);
-    //if (!ok)
-    //{
-    //    AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
-    //}
 
     ksDocument3DPtr doc3D;     
     CGnezdoDlg dlg;
     dlg.GnezdoForSborka(tpsize, doc3D);
+    SaveSome(doc3D, (L"Gnezdo"), (L"Detail"));
 }
