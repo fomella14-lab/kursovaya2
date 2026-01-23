@@ -14,6 +14,8 @@ public:
     // 2) Создать новый 3D документ и вернуть Part
     bool CreateNewPart(ksDocument3DPtr& outDoc3D, ksPartPtr& outPart);
 
+    bool CreateNewAssembly(ksDocument3DPtr& outDoc3D, ksPartPtr& outPart);
+
 private:
     bool m_needUninit = false;
     KompasObjectPtr m_kompas = nullptr;

@@ -27,7 +27,8 @@ public:
 	afx_msg void OnCbnSelchangeComboSbIsp();
 	afx_msg
 
-	void SaveSome(ksDocument3DPtr doc3D, CString name, CString format);
+	//void SaveSome(ksDocument3DPtr doc3D, CString name, CString format);
+	CString SaveSome(ksDocument3DPtr doc3D, const CString& name, const CString& format);
 	void OnBnClickedBuild();
 	virtual BOOL OnInitDialog();
 
@@ -44,4 +45,5 @@ public:
 	CComboBox m_combo_gisp;
 	afx_msg void OnCbnSelchangeComboGisp();
 	int isp = 1;
+	CString savePath;
 };

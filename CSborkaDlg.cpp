@@ -8,7 +8,9 @@
 #include "CGnezdoDlg.h"
 #include "CGaikaDlg.h"
 #include "CShaibaDlg.h"
+#include "CKompasSession.h"
 
+extern CKompasSession g_KompasSession;
 
 // Диалоговое окно CSborkaDlg
 
@@ -198,21 +200,241 @@ static CString MakeIndexedPath(const CString& folder, const CString& baseName, c
     return folder + L"\\" + baseName + L"." + ext;
 }
 
-void CSborkaDlg::SaveSome(ksDocument3DPtr doc3D, CString name, CString format)
+//void CSborkaDlg::SaveSome(ksDocument3DPtr doc3D, CString name, CString format)
+//{
+//    CString folder = L"C:\\Temp\\KompasParts";
+//
+//
+//    if (format == L"Detail") savePath = MakeIndexedPath(folder, name, L"m3d");
+//    else                     savePath = MakeIndexedPath(folder, name, L"a3d");
+//
+//    VARIANT_BOOL saved = doc3D->SaveAs(_bstr_t(savePath));
+//    if (saved != VARIANT_TRUE)
+//    {
+//        AfxMessageBox(L"SaveAs вернул FALSE.");
+//        return;
+//    }
+//}
+
+CString CSborkaDlg::SaveSome(ksDocument3DPtr doc3D, const CString& name, const CString& format)
 {
+    if (!doc3D)
+    {
+        AfxMessageBox(L"SaveSome: doc3D == nullptr");
+        return L"";
+    }
+
     CString folder = L"C:\\Temp\\KompasParts";
-    CString savePath;
+    CString path;
 
-    if (format == L"Detail") savePath = MakeIndexedPath(folder, name, L"m3d");
-    else                     savePath = MakeIndexedPath(folder, name, L"a3d");
+    if (!PathFileExistsW(folder))
+    {
+        if (!CreateDirectoryW(folder, nullptr))
+        {
+            AfxMessageBox(L"SaveSome: не удалось создать папку C:\\Temp\\KompasParts");
+            return L"";
+        }
+    }
 
-    VARIANT_BOOL saved = doc3D->SaveAs(_bstr_t(savePath));
-    if (saved != VARIANT_TRUE)
+    if (format == L"Detail") path = MakeIndexedPath(folder, name, L"m3d");
+    else                     path = MakeIndexedPath(folder, name, L"a3d");
+
+    if (doc3D->SaveAs(_bstr_t(path)) != VARIANT_TRUE)
     {
         AfxMessageBox(L"SaveAs вернул FALSE.");
-        return;
+        return L"";
+    }
+    return path;
+}
+
+
+bool CreateAssemblyDoc_Standalone(ksDocument3DPtr& outAsmDoc, ksPartPtr& outAsmPart)
+{
+    // 1) Инициализация COM (если у тебя уже где-то есть — можно убрать отсюда)
+    HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    const bool comInited = SUCCEEDED(hr) || hr == RPC_E_CHANGED_MODE;
+
+    // 2) Получаем/создаём объект KOMPAS
+    KompasObjectPtr kompasApp;
+    try
+    {
+        // Сначала попытка подключиться к уже запущенному
+        IUnknown* pUnk = nullptr;
+        hr = ::GetActiveObject(CLSID_Application, nullptr, &pUnk);
+        if (SUCCEEDED(hr) && pUnk)
+        {
+            kompasApp = pUnk;
+            pUnk->Release();
+        }
+        else
+        {
+            // Иначе запускаем новый
+            hr = kompasApp.CreateInstance(CLSID_Application);
+            if (FAILED(hr) || !kompasApp)
+            {
+                AfxMessageBox(L"Не удалось запустить KOMPAS (CreateInstance).");
+                if (comInited && hr != RPC_E_CHANGED_MODE) CoUninitialize();
+                return false;
+            }
+        }
+
+        kompasApp->PutVisible(VARIANT_TRUE);
+
+        // 3) Получаем интерфейс 3D документа
+        ksDocument3DPtr doc3D = kompasApp->Document3D();
+        if (!doc3D)
+        {
+            AfxMessageBox(L"kompasApp->Document3D() вернул nullptr.");
+            if (comInited && hr != RPC_E_CHANGED_MODE) CoUninitialize();
+            return false;
+        }
+
+        // 4) Создаём документ как СБОРКУ.
+        // В твоей версии второй параметр typeDoc — тип документа.
+        // Чтобы не гадать, пробуем оба варианта (какой-то точно сборка).
+        VARIANT_BOOL created = doc3D->Create(VARIANT_FALSE, VARIANT_TRUE);
+        if (created != VARIANT_TRUE)
+            created = doc3D->Create(VARIANT_FALSE, VARIANT_FALSE);
+
+        if (created != VARIANT_TRUE)
+        {
+            AfxMessageBox(L"Не удалось создать 3D документ (Create вернул FALSE).");
+            if (comInited && hr != RPC_E_CHANGED_MODE) CoUninitialize();
+            return false;
+        }
+
+        ksPartPtr part = doc3D->GetPart(pTop_Part);
+        if (!part)
+        {
+            AfxMessageBox(L"doc3D->GetPart(o3d_part) вернул nullptr.");
+            if (comInited && hr != RPC_E_CHANGED_MODE) CoUninitialize();
+            return false;
+        }
+
+        outAsmDoc = doc3D;
+        outAsmPart = part;
+
+        // CoUninitialize тут НЕ делаем, иначе может “оторвать” COM-объекты, которые ты дальше используешь.
+        return true;
+    }
+    catch (...)
+    {
+        AfxMessageBox(L"Исключение при создании сборки.");
+        // CoUninitialize не делаем по той же причине
+        return false;
     }
 }
+
+
+//bool InsertM3DToAssembly(ksDocument3DPtr asmDoc, const CString& filePath, bool fixed, ksPartPtr& outCompPart)
+//{
+//    outCompPart = nullptr;
+//
+//    if (!asmDoc)
+//    {
+//        AfxMessageBox(L"InsertM3DToAssembly: asmDoc == nullptr");
+//        return false;
+//    }
+//
+//    if (asmDoc->IsDetail() == VARIANT_TRUE)
+//    {
+//        AfxMessageBox(L"InsertM3DToAssembly: документ не является сборкой.");
+//        return false;
+//    }
+//
+//    // Создаём компонент из файла прямо в сборке
+//    ksPartPtr asmTop = asmDoc->GetPart(pTop_Part);
+//    ksEntityPtr basePlane = nullptr;
+//    if (asmTop)
+//        basePlane = asmTop->GetDefaultEntity(o3d_planeXOY);
+//    if (!basePlane)
+//    {
+//        AfxMessageBox(L"InsertM3DToAssembly: не удалось получить базовую плоскость сборки.");
+//        return false;
+//    }
+//
+//    IDispatchPtr disp = asmDoc->CreatePartInAssembly(_bstr_t(filePath), basePlane);
+//    ksPartPtr comp = disp;
+//    if (!comp)
+//    {
+//        CString msg;
+//        msg.Format(L"InsertM3DToAssembly: CreatePartInAssembly() вернул nullptr\n%s", filePath.GetString());
+//        AfxMessageBox(msg);
+//        return false;
+//    }
+//
+//    comp->PutfixedComponent(fixed ? VARIANT_TRUE : VARIANT_FALSE);
+//    outCompPart = comp;
+//    return true;
+//}
+
+
+bool InsertM3DToAssembly_SetPartFromFile(ksDocument3DPtr asmDoc,
+    const CString& filePath,
+    ksPartPtr asmTopPart,
+    bool fixed,
+    ksPartPtr& outCompPart)
+{
+    outCompPart = nullptr;
+
+    if (!asmDoc || !asmTopPart)
+    {
+        AfxMessageBox(L"InsertM3DToAssembly: asmDoc/asmTopPart == nullptr");
+        return false;
+    }
+
+    if (!PathFileExistsW(filePath))
+    {
+        CString msg;
+        msg.Format(L"Файл не найден:\n%s", filePath.GetString());
+        AfxMessageBox(msg);
+        return false;
+    }
+
+    // Сколько было деталей в сборке ДО вставки
+    // В твоём примере GetPart(index) возвращает компоненты.
+    // Обычно GetPart(-1) не существует, поэтому считаем через PartCollection.
+    ksPartCollectionPtr parts = asmDoc->PartCollection(VARIANT_TRUE);
+    long before = parts ? parts->GetCount() : 0;
+
+    // ВСТАВКА ИЗ ФАЙЛА (как в твоём примере)
+    VARIANT_BOOL ok = asmDoc->SetPartFromFile(_bstr_t(filePath), asmTopPart, fixed ? VARIANT_TRUE : VARIANT_FALSE);
+    if (ok != VARIANT_TRUE)
+    {
+        CString msg;
+        msg.Format(L"SetPartFromFile вернул FALSE:\n%s", filePath.GetString());
+        AfxMessageBox(msg);
+        return false;
+    }
+
+    // Обновим коллекцию и возьмём последний вставленный компонент
+    if (parts)
+    {
+        parts->refresh();
+        long after = parts->GetCount();
+        // если счётчик вырос — берём последний
+        if (after > before)
+        {
+            IDispatchPtr lastDisp = parts->Last();
+            outCompPart = ksPartPtr(lastDisp);
+        }
+    }
+
+    // Если через коллекцию не получилось, пробуем через GetPart(afterIndex)
+    if (!outCompPart)
+    {
+        // Часто компоненты идут по индексам: 0..N-1
+        // Попробуем взять последний по before
+        ksPartPtr p = asmDoc->GetPart(before);
+        if (p) outCompPart = p;
+    }
+
+    return outCompPart != nullptr;
+}
+
+
+
+
 
 void CSborkaDlg::OnBnClickedBuild()
 {
@@ -233,23 +455,58 @@ void CSborkaDlg::OnBnClickedBuild()
         return;
     }
 
-
-    ksDocument3DPtr doc3D_gn;     
+    // 1) ГНЕЗДО
+    ksDocument3DPtr doc3D_gn;
     CGnezdoDlg dlg_gnezdo;
-    dlg_gnezdo.GnezdoForSborka(tpsize, doc3D_gn);
-    SaveSome(doc3D_gn, (L"Gnezdo"), (L"Detail"));
+    if (!dlg_gnezdo.GnezdoForSborka(tpsize, doc3D_gn))
+        return;
 
+    CString gnezdoPath = SaveSome(doc3D_gn, L"Gnezdo", L"Detail");
+    if (gnezdoPath.IsEmpty()) return;
+    // doc3D_gn->Close(VARIANT_FALSE); // если есть Close
+
+    // 2) ШАЙБЫ
     ksDocument3DPtr doc3D_sh1, doc3D_sh2;
     CShaibaDlg dlg_sh;
-    dlg_sh.ShaibaForSborka(shaiba2, doc3D_sh1, doc3D_sh2);
-    SaveSome(doc3D_sh1, (L"Shaiba1"), (L"Detail"));
-    SaveSome(doc3D_sh2, (L"Shaiba2"), (L"Detail"));
+    if (!dlg_sh.ShaibaForSborka(shaiba2, doc3D_sh1, doc3D_sh2))
+        return;
 
+    CString sh1Path = SaveSome(doc3D_sh1, L"Shaiba1", L"Detail");
+    CString sh2Path = SaveSome(doc3D_sh2, L"Shaiba2", L"Detail");
+    if (sh1Path.IsEmpty() || sh2Path.IsEmpty()) return;
+    // doc3D_sh1->Close(VARIANT_FALSE); doc3D_sh2->Close(VARIANT_FALSE);
 
+    // 3) ГАЙКА
     ksDocument3DPtr doc3D_ga;
     CGaikaDlg dlg_ga;
-    dlg_ga.GailkaForSborka(tpsize, doc3D_ga, isp);
-    SaveSome(doc3D_ga, (L"Gaika"), (L"Detail"));
+    if (!dlg_ga.GailkaForSborka(tpsize, doc3D_ga, isp))
+        return;
+
+    CString gaPath = SaveSome(doc3D_ga, L"Gaika", L"Detail");
+    if (gaPath.IsEmpty()) return;
+    // doc3D_ga->Close(VARIANT_FALSE);
+
+    ksDocument3DPtr asmDoc;
+    ksPartPtr asmTop;
+    if (!g_KompasSession.CreateNewAssembly(asmDoc, asmTop))
+    {
+        AfxMessageBox(L"Не удалось создать документ сборки.");
+        return;
+    }
+
+    // --- 3) Вставляем детали в сборку ---
+    ksPartPtr basePart, sh1Part, sh2Part, gaPart;
+
+    if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, gnezdoPath, asmTop, true, basePart)) return;
+    if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, sh1Path, asmTop, false, sh1Part))   return;
+    if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, sh2Path, asmTop, false, sh2Part))   return;
+    if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, gaPath, asmTop, false, gaPart))    return;
+
+    asmDoc->RebuildDocument(); // как в примере (если есть в твоём tlh)
+
+    // --- 4) Сохраняем сборку ---
+    CString asmPath = SaveSome(asmDoc, L"Sborka", L"Sborka");
+    if (asmPath.IsEmpty()) return;
 }
 
 void CSborkaDlg::OnCbnSelchangeComboGisp()
@@ -263,30 +520,3 @@ void CSborkaDlg::OnCbnSelchangeComboGisp()
     isp = _wtoi(text);
 }
 
-//bool InsertPartToAssembly(ksDocument3DPtr asmDoc, const CString& partPath, ksEntityPtr& outCompEnt)
-//{
-//    if (!asmDoc) return false;
-//
-//    // 1) Получаем Part сборки
-//    ksPartPtr asmPart = asmDoc->GetPart(o3d_part);
-//    if (!asmPart) return false;
-//
-//    // 2) Создаём сущность "Компонент"
-//    ksEntityPtr compEnt = asmPart->NewEntity(o3d_component);
-//    if (!compEnt) return false;
-//
-//    // 3) Получаем definition компонента
-//    ksComponentDefinitionPtr compDef = compEnt->GetDefinition();
-//    if (!compDef) return false;
-//
-//    // 4) Указываем путь к файлу детали/подсборки
-//    // В некоторых версиях это SetFileName / PutFileName / fileName = ...
-//    compDef->SetFileName(_bstr_t(partPath));
-//
-//    // 5) Создаём компонент в сборке
-//    if (compEnt->Create() != VARIANT_TRUE)
-//        return false;
-//
-//    outCompEnt = compEnt;
-//    return true;
-//}

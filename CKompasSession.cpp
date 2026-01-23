@@ -83,3 +83,43 @@ bool CKompasSession::CreateNewPart(ksDocument3DPtr& outDoc3D, ksPartPtr& outPart
     outPart = part;
     return true;
 }
+
+
+bool CKompasSession::CreateNewAssembly(ksDocument3DPtr& outDoc3D, ksPartPtr& outPart)
+{
+    outDoc3D = nullptr;
+    outPart = nullptr;
+
+    if (!EnsureStarted())
+        return false;
+
+    ksDocument3DPtr doc3D = m_kompas->Document3D();
+    if (doc3D == nullptr)
+    {
+        AfxMessageBox(L"Document3D() вернул NULL.");
+        return false;
+    }
+    // Создаём документ и гарантируем, что это именно сборка (не деталь).
+    VARIANT_BOOL ok = doc3D->Create(VARIANT_FALSE, VARIANT_FALSE);
+    if (ok == VARIANT_TRUE && doc3D->IsDetail() == VARIANT_TRUE)
+    {
+        doc3D->close();
+        ok = doc3D->Create(VARIANT_FALSE, VARIANT_TRUE);
+    }
+    if (ok != VARIANT_TRUE || doc3D->IsDetail() == VARIANT_TRUE)
+    {
+        AfxMessageBox(L"Не удалось создать документ сборки (Create вернул деталь).");
+        return false;
+    }
+
+    ksPartPtr part = doc3D->GetPart(pTop_Part);
+    if (part == nullptr)
+    {
+        AfxMessageBox(L"GetPart(pTop_Part) вернул NULL (сборка).");
+        return false;
+    }
+
+    outDoc3D = doc3D;
+    outPart = part;
+    return true;
+}
