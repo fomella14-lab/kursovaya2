@@ -104,16 +104,21 @@ bool BuildShaibaInKompas(int d, int D, double s, bool sborka, ksDocument3DPtr& o
     ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
     int cnt = faces->GetCount();
     ksEntityPtr lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 2)) : nullptr;
-    lastFace->Putname(L"sh_gr");
+    lastFace->Putname(L"sh_gr_verh");
     lastFace->Update();
 
+    lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 4)) : nullptr;
+    lastFace->Putname(L"sh_gr_niz");
+    lastFace->Update();
+
+    ksSelectionMngPtr sel = doc3D->GetSelectionMng();
+    sel->Select(lastFace);
 
     lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 3)) : nullptr;
     lastFace->Putname(L"sh_soo");
     lastFace->Update();
 
-    part->Update();
-    doc3D->RebuildDocument();
+
 
     if (sborka == true) outDoc3D = doc3D;
     return true;
@@ -707,10 +712,16 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
         lastFace->Putname(L"gnezdo_gr");
         lastFace->Update();
 
+        //CString line;
 
-        lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 3)) : nullptr;
+        //line.Format((L"%d"), cnt);
+        //AfxMessageBox(line);
+        lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt-3)) : nullptr;
         lastFace->Putname(L"gnezdo_soo");
         lastFace->Update();
+
+        ksSelectionMngPtr sel = doc3D->GetSelectionMng();
+        sel->Select(lastFace);
 
         part->Update();
         doc3D->RebuildDocument();

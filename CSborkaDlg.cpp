@@ -618,15 +618,15 @@ void CSborkaDlg::OnBnClickedBuild()
 
     if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, gnezdoPath, asmTop, true, gnezdoPart)) return;
     if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, sh1Path, asmTop, false, sh1Part))   return;
-    //if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, sh2Path, asmTop, false, sh2Part))   return;
-    //if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, gaPath, asmTop, false, gaPart))    return;
+    if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, sh2Path, asmTop, false, sh2Part))   return;
+    if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, gaPath, asmTop, false, gaPart))    return;
 
-    asmDoc->RebuildDocument(); // как в примере (если есть в твоём tlh)
-
-    // Совпадение плоскостей
-    Sovpadeniye(asmDoc, gnezdoPart, L"gnezdo_gr", sh1Part, L"sh_gr", (short)-1);
-
+    asmDoc->RebuildDocument(); 
     Soosnost(asmDoc, gnezdoPart, L"gnezdo_soo", sh1Part, L"sh_soo", (short)-1);
+    Sovpadeniye(asmDoc, gnezdoPart, L"gnezdo_gr", sh1Part, L"sh_gr_niz", (short)0);
+    Sovpadeniye(asmDoc, sh1Part, L"sh_gr_verh", sh2Part, L"sh_gr_niz", (short)0);
+
+    Soosnost(asmDoc, sh2Part, L"sh_soo", sh1Part, L"sh_soo", (short)0);
 
 
     // Соосность цилиндров
