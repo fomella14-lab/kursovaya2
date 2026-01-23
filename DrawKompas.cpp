@@ -181,8 +181,6 @@ static bool BossExtrude(ksPartPtr part, ksEntityPtr sketch, double depth)
 
     if (!def->SetSketch(sketch)) return false;
 
-    // �������� "�����" �� depth
-    // etBlind ������ ���� �������� ����� ����������� 3D ��������
     if (!def->SetSideParam(VARIANT_TRUE, etBlind, depth, 0.0, VARIANT_FALSE)) return false;
 
     return boss->Create() ? true : false;

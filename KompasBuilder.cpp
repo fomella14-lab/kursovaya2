@@ -6,6 +6,12 @@
 
 extern CKompasSession g_KompasSession;
 
+static void NameEntity(ksEntityPtr ent, const wchar_t* newName)
+{
+    if (!ent) return;
+    ent->Putname(_bstr_t(newName));
+}
+
 bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread, double D, double s, int l, bool sborka)
 {
     ksDocument3DPtr dummy;
@@ -93,7 +99,22 @@ bool BuildShaibaInKompas(int d, int D, double s, bool sborka, ksDocument3DPtr& o
         AfxMessageBox(L"Не удалось сделать отверстие.");
         return false;
     }
-    
+
+
+    ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
+    int cnt = faces->GetCount();
+    ksEntityPtr lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 2)) : nullptr;
+    lastFace->Putname(L"sh_gr");
+    lastFace->Update();
+
+
+    lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 3)) : nullptr;
+    lastFace->Putname(L"sh_soo");
+    lastFace->Update();
+
+    part->Update();
+    doc3D->RebuildDocument();
+
     if (sborka == true) outDoc3D = doc3D;
     return true;
 }
@@ -155,6 +176,20 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
         if (!FinishSketch(skDefHole)) return false;
 
         if (!CutExtrude(part, sketchHole, l + 1.0)) return false;
+
+        ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
+        int cnt = faces->GetCount();
+        ksEntityPtr lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 2)) : nullptr;
+        lastFace->Putname(L"gaika_gr");
+        lastFace->Update();
+
+
+        lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 3)) : nullptr;
+        lastFace->Putname(L"gaika_soo");
+        lastFace->Update();
+
+        part->Update();
+        doc3D->RebuildDocument();
 
         if (sborka == true) outDoc3D = doc3D;
 
@@ -224,13 +259,25 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
 
         if (!CutExtrude(part, sketchHole, l + 1.0)) return false;
 
+        ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
+        int cnt = faces->GetCount();
+        ksEntityPtr lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 2)) : nullptr;
+        lastFace->Putname(L"gaika_gr");
+        lastFace->Update();
+
+
+        lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 3)) : nullptr;
+        lastFace->Putname(L"gaika_soo");
+        lastFace->Update();
+
+        part->Update();
+        doc3D->RebuildDocument();
+
         if (sborka == true) outDoc3D = doc3D;
 
         return true;
     }
 
-    AfxMessageBox(L"Неизвестное значение exec.");
-    return false;
 }
 
 
@@ -654,8 +701,22 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
             AddThreadAutoOnLastCylinder(part, l * 0.6, thDiam, thPitch, 0);
         }
 
+        ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
+        int cnt = faces->GetCount();
+        ksEntityPtr lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt-2)) : nullptr;
+        lastFace->Putname(L"gnezdo_gr");
+        lastFace->Update();
+
+
+        lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 3)) : nullptr;
+        lastFace->Putname(L"gnezdo_soo");
+        lastFace->Update();
+
+        part->Update();
+        doc3D->RebuildDocument();
+
         if (sborka == true) outDoc3D = doc3D;
-        else return false;
+
 
     return true;
 }

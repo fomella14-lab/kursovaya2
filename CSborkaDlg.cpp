@@ -369,7 +369,8 @@ bool CreateAssemblyDoc_Standalone(ksDocument3DPtr& outAsmDoc, ksPartPtr& outAsmP
 //}
 
 
-bool InsertM3DToAssembly_SetPartFromFile(ksDocument3DPtr asmDoc,
+bool InsertM3DToAssembly_SetPartFromFile(
+    ksDocument3DPtr asmDoc,
     const CString& filePath,
     ksPartPtr asmTopPart,
     bool fixed,
@@ -379,7 +380,7 @@ bool InsertM3DToAssembly_SetPartFromFile(ksDocument3DPtr asmDoc,
 
     if (!asmDoc || !asmTopPart)
     {
-        AfxMessageBox(L"InsertM3DToAssembly: asmDoc/asmTopPart == nullptr");
+        AfxMessageBox(L"Insert: asmDoc / asmTopPart == nullptr");
         return false;
     }
 
@@ -391,14 +392,22 @@ bool InsertM3DToAssembly_SetPartFromFile(ksDocument3DPtr asmDoc,
         return false;
     }
 
-    // Сколько было деталей в сборке ДО вставки
-    // В твоём примере GetPart(index) возвращает компоненты.
-    // Обычно GetPart(-1) не существует, поэтому считаем через PartCollection.
-    ksPartCollectionPtr parts = asmDoc->PartCollection(VARIANT_TRUE);
-    long before = parts ? parts->GetCount() : 0;
+    // Коллекция компонентов ДО
+    ksPartCollectionPtr colBefore = asmDoc->PartCollection(VARIANT_TRUE);
+    if (!colBefore)
+    {
+        AfxMessageBox(L"PartCollection(before) == nullptr");
+        return false;
+    }
 
-    // ВСТАВКА ИЗ ФАЙЛА (как в твоём примере)
-    VARIANT_BOOL ok = asmDoc->SetPartFromFile(_bstr_t(filePath), asmTopPart, fixed ? VARIANT_TRUE : VARIANT_FALSE);
+    long beforeCount = colBefore->GetCount();
+
+    // Вставка
+    VARIANT_BOOL ok = asmDoc->SetPartFromFile(
+        _bstr_t(filePath),
+        asmTopPart,
+        fixed ? VARIANT_TRUE : VARIANT_FALSE);
+
     if (ok != VARIANT_TRUE)
     {
         CString msg;
@@ -407,34 +416,144 @@ bool InsertM3DToAssembly_SetPartFromFile(ksDocument3DPtr asmDoc,
         return false;
     }
 
-    // Обновим коллекцию и возьмём последний вставленный компонент
-    if (parts)
+    asmDoc->RebuildDocument();
+
+    // Коллекция компонентов ПОСЛЕ
+    ksPartCollectionPtr colAfter = asmDoc->PartCollection(VARIANT_TRUE);
+    if (!colAfter)
     {
-        parts->refresh();
-        long after = parts->GetCount();
-        // если счётчик вырос — берём последний
-        if (after > before)
-        {
-            IDispatchPtr lastDisp = parts->Last();
-            outCompPart = ksPartPtr(lastDisp);
-        }
+        AfxMessageBox(L"PartCollection(after) == nullptr");
+        return false;
     }
 
-    // Если через коллекцию не получилось, пробуем через GetPart(afterIndex)
-    if (!outCompPart)
+    long afterCount = colAfter->GetCount();
+
+    if (afterCount <= beforeCount)
     {
-        // Часто компоненты идут по индексам: 0..N-1
-        // Попробуем взять последний по before
-        ksPartPtr p = asmDoc->GetPart(before);
-        if (p) outCompPart = p;
+        AfxMessageBox(L"Компонент не добавился (count не увеличился)");
+        return false;
     }
 
-    return outCompPart != nullptr;
+    // Новый компонент — последний
+    IDispatchPtr disp = colAfter->GetByIndex(afterCount - 1);
+    ksPartPtr compPart = disp;
+
+    if (!compPart)
+    {
+        AfxMessageBox(L"Не удалось получить вставленный ksPart");
+        return false;
+    }
+
+    // Контроль: это действительно файл детали
+    _bstr_t fn = compPart->GetfileName();
+    if (!fn || SysStringLen(fn) == 0)
+    {
+        AfxMessageBox(L"Вставленный part не содержит fileName");
+        return false;
+    }
+
+    outCompPart = compPart;
+    return true;
 }
 
+static ksEntityPtr FindFaceByName(ksPartPtr part, const wchar_t* name)
+{
+    if (!part) {
+        AfxMessageBox(L"part == nullptr");
+        return nullptr;
+    }
+
+    ksEntityCollectionPtr faces = part->EntityCollection((short)ksObj3dTypeEnum::o3d_face);
+    if (!faces) {
+        AfxMessageBox(L"faces == nullptr");
+        return nullptr;
+    }
+
+    faces->refresh(); // важно, чтобы коллекция обновилась
+
+    const int cnt = (int)faces->GetCount();
+    for (int i = 0; i < cnt; ++i)
+    {
+        IDispatchPtr disp = faces->GetByIndex(i);
+        ksEntityPtr e = disp;
+        if (!e) continue;
+
+        _bstr_t nm = e->Getname();   // это то, что ты задаёшь Putname(...)
+        if ((BSTR)nm && _wcsicmp((LPCWSTR)nm, name) == 0)
+            return e;
+    }
+
+    // чтобы понять, что именно искали
+    CString msg;
+    msg.Format(L"Не найдено имя: %s", name);
+    AfxMessageBox(msg);
+
+    return nullptr;
+}
+
+bool Sovpadeniye(ksDocument3DPtr asmDoc, ksPartPtr partA, const wchar_t* faceNameA,ksPartPtr partB, const wchar_t* faceNameB, short direction, double val = 0.0)
+{
+    if (!asmDoc || !partA || !partB)
+    {
+        AfxMessageBox(L"MateCoincidenceByNames: nullptr doc/part");
+        return false;
+    }
+
+    ksEntityPtr a = FindFaceByName(partA, faceNameA);
+    ksEntityPtr b = FindFaceByName(partB, faceNameB);
+
+    if (!a || !b)
+    {
+        CString msg;
+        msg.Format(L"Coincidence: не найдены грани по именам:\nA=%s\nB=%s",
+            faceNameA, faceNameB);
+        AfxMessageBox(msg);
+        return false;
+    }
 
 
 
+    VARIANT_BOOL ok = asmDoc->AddMateConstraint((long)MateConstraintType::mc_Coincidence, a, b, direction, VARIANT_TRUE, val);
+    if (ok != VARIANT_TRUE)
+    {
+        AfxMessageBox(L"Coincidence: AddMateConstraint вернул FALSE");
+        return false;
+    }
+
+    return true;
+}
+
+bool Soosnost(ksDocument3DPtr asmDoc,ksPartPtr partA, const wchar_t* cylNameA,ksPartPtr partB, const wchar_t* cylNameB, short direction = 0, short fixed = 1, double val = 0.0)
+{
+    if (!asmDoc || !partA || !partB)
+    {
+        AfxMessageBox(L"MateConcentricByNames: nullptr doc/part");
+        return false;
+    }
+
+    ksEntityPtr a = FindFaceByName(partA, cylNameA);
+    ksEntityPtr b = FindFaceByName(partB, cylNameB);
+
+    if (!a || !b)
+    {
+        CString msg;
+        msg.Format(L"Concentric: не найдены цилиндры/грани по именам:\nA=%s\nB=%s",
+            cylNameA, cylNameB);
+        AfxMessageBox(msg);
+        return false;
+    }
+
+    VARIANT_BOOL ok = asmDoc->AddMateConstraint((long)MateConstraintType::mc_Concentric,
+        a, b,
+        direction, VARIANT_TRUE, val);
+    if (ok != VARIANT_TRUE)
+    {
+        AfxMessageBox(L"Concentric: AddMateConstraint вернул FALSE");
+        return false;
+    }
+
+    return true;
+}
 
 void CSborkaDlg::OnBnClickedBuild()
 {
@@ -495,18 +614,32 @@ void CSborkaDlg::OnBnClickedBuild()
     }
 
     // --- 3) Вставляем детали в сборку ---
-    ksPartPtr basePart, sh1Part, sh2Part, gaPart;
+    ksPartPtr gnezdoPart, sh1Part, sh2Part, gaPart;
 
-    if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, gnezdoPath, asmTop, true, basePart)) return;
+    if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, gnezdoPath, asmTop, true, gnezdoPart)) return;
     if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, sh1Path, asmTop, false, sh1Part))   return;
-    if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, sh2Path, asmTop, false, sh2Part))   return;
-    if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, gaPath, asmTop, false, gaPart))    return;
+    //if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, sh2Path, asmTop, false, sh2Part))   return;
+    //if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, gaPath, asmTop, false, gaPart))    return;
 
     asmDoc->RebuildDocument(); // как в примере (если есть в твоём tlh)
+
+    // Совпадение плоскостей
+    Sovpadeniye(asmDoc, gnezdoPart, L"gnezdo_gr", sh1Part, L"sh_gr", (short)-1);
+
+    Soosnost(asmDoc, gnezdoPart, L"gnezdo_soo", sh1Part, L"sh_soo", (short)-1);
+
+
+    // Соосность цилиндров
+    //Soosnost(asmDoc, basePart, L"gnezdo_soo", shPart, L"shaiba_soo");
+
+    // Перестроить
+    asmDoc->RebuildDocument();
 
     // --- 4) Сохраняем сборку ---
     CString asmPath = SaveSome(asmDoc, L"Sborka", L"Sborka");
     if (asmPath.IsEmpty()) return;
+
+
 }
 
 void CSborkaDlg::OnCbnSelchangeComboGisp()

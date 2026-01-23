@@ -142,9 +142,9 @@ void CShaibaDlg::UpdateD()
 
     else m_combo_D.ResetContent();
 
-    UpdateS();       // после обновления D пересчитать s (по твоей логике)
+    //UpdateS();       // после обновления D пересчитать s (по твоей логике)
     m_lock = false;
-
+    UpdateS();
 
 }
 
