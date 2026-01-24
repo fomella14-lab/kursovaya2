@@ -40,6 +40,7 @@ protected:
 // Созданные функции схемы сообщений
 protected:
 	DECLARE_MESSAGE_MAP()
+
 };
 
 #ifndef _DEBUG  // версия отладки в kursovaya2View.cpp

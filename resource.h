@@ -24,13 +24,19 @@
 #define IDC_BUTTON_BUILD                1016
 #define IDC_COMBO_GISP                  1017
 #define ID_OPEN_KOMPAS_TEST             32771
+#define ID_SB_MENU                      32772
+#define ID_KOMPAS_32773                 32773
+#define ID_SHAIBA_MENU                  32774
+#define ID_KOMPAS_32775                 32775
+#define ID_GAIKA_MENU                   32776
+#define ID_GNEZDO_MENU                  32777
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        318
-#define _APS_NEXT_COMMAND_VALUE         32772
+#define _APS_NEXT_COMMAND_VALUE         32778
 #define _APS_NEXT_CONTROL_VALUE         1018
 #define _APS_NEXT_SYMED_VALUE           310
 #endif

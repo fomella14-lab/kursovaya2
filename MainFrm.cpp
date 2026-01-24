@@ -4,11 +4,16 @@
 
 #include "pch.h"
 #include "framework.h"
-#include "kursovaya2.h"
+
 #include "CPicTree.h"
 #include "CMyTree.h"
 #include "MainFrm.h"
-
+#include "kursovaya2Doc.h"
+#include "resource.h"
+#include"CSborkaDlg.h"
+#include"CShaibaDlg.h"
+#include"CGnezdoDlg.h"
+#include"CGaikaDlg.h"
 #ifdef _DEBUG
 #define new DEBUG_NEW
 #endif
@@ -20,6 +25,10 @@ IMPLEMENT_DYNCREATE(CMainFrame, CFrameWnd)
 BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_WM_CREATE()
 	ON_COMMAND(ID_OPEN_KOMPAS_TEST, &CMainFrame::OnOpenKompasTest)
+	ON_COMMAND(ID_SB_MENU, &CMainFrame::OnSbMenu)
+	ON_COMMAND(ID_SHAIBA_MENU, &CMainFrame::OnShaibaMenu)
+	ON_COMMAND(ID_GNEZDO_MENU, &CMainFrame::OnGnezdoMenu)
+	ON_COMMAND(ID_GAIKA_MENU, &CMainFrame::OnGaikaMenu)
 END_MESSAGE_MAP()
 
 static UINT indicators[] =
@@ -91,8 +100,21 @@ void CMainFrame::Dump(CDumpContext& dc) const
 {
 	CFrameWnd::Dump(dc);
 }
-#endif //_DEBUG
 
+
+#endif //_DEBUG
+Ckursovaya2Doc* CMainFrame::GetDocument()
+{
+	CView* pView = GetActiveView();
+	if (!pView)
+		return nullptr;
+
+	CDocument* pBaseDoc = pView->GetDocument();
+	if (!pBaseDoc)
+		return nullptr;
+
+	return DYNAMIC_DOWNCAST(Ckursovaya2Doc, pBaseDoc);
+}
 
 // Обработчики сообщений CMainFrame
 
@@ -145,3 +167,36 @@ BOOL CMainFrame::OnCreateClient(LPCREATESTRUCT lpcs, CCreateContext* pContext)
 
 	return TRUE;
 }
+
+void CMainFrame::OnSbMenu()
+{
+	Ckursovaya2Doc* pDoc = GetDocument();
+	if (!pDoc) return;
+	CSborkaDlg dlg;
+	if (dlg.DoModal() == IDOK) pDoc->UpdateAllViews(NULL);
+}
+
+void CMainFrame::OnShaibaMenu()
+{
+	Ckursovaya2Doc* pDoc = GetDocument();
+	if (!pDoc) return;
+	CShaibaDlg dlg;
+	if (dlg.DoModal() == IDOK) pDoc->UpdateAllViews(NULL);
+}
+
+void CMainFrame::OnGnezdoMenu()
+{
+	Ckursovaya2Doc* pDoc = GetDocument();
+	if (!pDoc) return;
+	CGnezdoDlg dlg;
+	if (dlg.DoModal() == IDOK) pDoc->UpdateAllViews(NULL);
+}
+
+void CMainFrame::OnGaikaMenu()
+{
+	Ckursovaya2Doc* pDoc = GetDocument();
+	if (!pDoc) return;
+	CGaikaDlg dlg;
+	if (dlg.DoModal() == IDOK) pDoc->UpdateAllViews(NULL);
+}
+

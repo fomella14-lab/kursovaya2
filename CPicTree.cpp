@@ -28,15 +28,31 @@ void CPicTree::OnDraw(CDC* pDC)
 {
     CRect rc;
     GetClientRect(&rc);
-    pDC->FillSolidRect(rc, RGB(255, 255, 255));
+
+    // очистка фона
+    pDC->FillSolidRect(rc, ::GetSysColor(COLOR_WINDOW));
 
     if (m_img.IsNull())
         return;
 
-    int x = (rc.Width() - m_img.GetWidth()) / 2;
-    int y = (rc.Height() - m_img.GetHeight()) / 2;
+    int imgW = m_img.GetWidth();
+    int imgH = m_img.GetHeight();
+    if (imgW <= 0 || imgH <= 0)
+        return;
 
-    m_img.Draw(*pDC, x, y);
+    // коэффициент масштабирования (чтобы ВЛЕЗЛА целиком)
+    double scale = min(
+        (double)rc.Width() / imgW,
+        (double)rc.Height() / imgH
+    );
+
+    int w = (int)(imgW * scale);
+    int h = (int)(imgH * scale);
+
+    int x = (rc.Width() - w) / 2;
+    int y = (rc.Height() - h) / 2;
+
+    m_img.Draw(pDC->GetSafeHdc(), x, y, w, h);
 }
 
 

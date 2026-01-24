@@ -7,7 +7,8 @@
 // SHARED_HANDLERS можно определить в обработчиках фильтров просмотра реализации проекта ATL, эскизов
 // и поиска; позволяет совместно использовать код документа в данным проекте.
 #ifndef SHARED_HANDLERS
-#include "kursovaya2.h"
+
+
 #endif
 
 #include "kursovaya2Doc.h"
@@ -27,6 +28,7 @@ BEGIN_MESSAGE_MAP(Ckursovaya2View, CView)
 	ON_COMMAND(ID_FILE_PRINT, &CView::OnFilePrint)
 	ON_COMMAND(ID_FILE_PRINT_DIRECT, &CView::OnFilePrint)
 	ON_COMMAND(ID_FILE_PRINT_PREVIEW, &CView::OnFilePrintPreview)
+
 END_MESSAGE_MAP()
 
 // Создание или уничтожение Ckursovaya2View
@@ -103,3 +105,4 @@ Ckursovaya2Doc* Ckursovaya2View::GetDocument() const // встроена нео�
 
 
 // Обработчики сообщений Ckursovaya2View
+

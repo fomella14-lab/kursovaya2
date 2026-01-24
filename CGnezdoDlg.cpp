@@ -47,7 +47,6 @@ BOOL CGnezdoDlg::OnInitDialog()
 {
     CDialogEx::OnInitDialog();
 
-    // 1. Заполняем ComboBox значениями d
      m_combo_l.ResetContent();
 
      m_combo_l.AddString(L"18");
@@ -56,7 +55,6 @@ BOOL CGnezdoDlg::OnInitDialog()
      m_combo_l.AddString(L"39");
 
 
-    // 3. Выбираем в ComboBox значение m_d
     CString s;
     s.Format(L"%d", m_l);
 
@@ -66,7 +64,6 @@ BOOL CGnezdoDlg::OnInitDialog()
     else
          m_combo_l.SetCurSel(0);
 
-    // 4. Заполняем список параметров
     FillParamsList();
 
     return TRUE;
@@ -74,7 +71,6 @@ BOOL CGnezdoDlg::OnInitDialog()
 
 void CGnezdoDlg::FillParamsList()
 {
-    // Считать выбранный d из ComboBox
     int sel = m_combo_l.GetCurSel();
     if (sel < 0)
         return;
@@ -85,12 +81,7 @@ void CGnezdoDlg::FillParamsList()
 
     m_list_ost.ResetContent();
 
-    if (!ApplyTableCommon())
-    {
-        m_list_ost.AddString(L"Нет данных для выбранного d");
-        return;
-    }
-
+    ApplyTableCommon();
     CString line;
 
 
@@ -125,9 +116,7 @@ void CGnezdoDlg::FillParamsList()
 bool CGnezdoDlg::ApplyTableCommon()
 {
     // По m_d заполняем: m_thread, m_D, m_s, а m_l берём по m_exec (1/2)
-    // Если d не найден — return false
-
-
+    // Если d не найден — выходим
 
     switch (m_l)
     {
@@ -146,7 +135,6 @@ bool CGnezdoDlg::ApplyTableCommon()
 
 void CGnezdoDlg::OnBnClickedBuildBtn()
 {
-    // 1) Считываем l из ComboBox
     int sel = m_combo_l.GetCurSel();
     if (sel < 0)
     {
@@ -159,17 +147,13 @@ void CGnezdoDlg::OnBnClickedBuildBtn()
     m_l = _wtoi(text);
 
     // 2) Подставляем остальные параметры по таблице
-    if (!ApplyTableCommon())
-    {
-        AfxMessageBox(L"Нет данных таблицы для выбранного d.");
-        return;
-    }
+    ApplyTableCommon();
 
      /*3) Запуск построения в KOMPAS*/
     bool ok = BuildGnezdoInKompas(m_thread, m_d, m_d1, m_d2, m_D, m_D1, m_D2, m_B1, m_l, m_int_thread, false);
     if (!ok)
     {
-        AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
+        AfxMessageBox(L"Построение не выполнено.");
     }
 
 }
@@ -191,7 +175,7 @@ bool CGnezdoDlg::GnezdoForSborka(int sb_d1, ksDocument3DPtr& outDoc3D)
     bool ok = BuildGnezdoInKompas(m_thread, m_d, m_d1, m_d2, m_D, m_D1, m_D2, m_B1, m_l, m_int_thread, true, outDoc3D);
     if (!ok)
     {
-        AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
+        AfxMessageBox(L"Построение не выполнено.");
     }
     return true;
 }

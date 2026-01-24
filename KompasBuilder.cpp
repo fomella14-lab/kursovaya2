@@ -43,62 +43,33 @@ bool BuildShaibaInKompas(int d, int D, double s, bool sborka, ksDocument3DPtr& o
 
     // Плоскость XOY
     ksEntityPtr planeXOY = part->GetDefaultEntity(o3d_planeXOY);
-    if (!planeXOY)
-    {
-        AfxMessageBox(L"Не удалось получить плоскость XOY.");
-        return false;
-    }
 
     // 2) Окружность диаметром D
     ksEntityPtr sketchOuter;
     ksSketchDefinitionPtr skDefOuter;
     ksDocument2DPtr doc2dOuter;
 
-    if (!CreateSketchOnPlane(part, planeXOY, sketchOuter, skDefOuter, doc2dOuter))
-    {
-        AfxMessageBox(L"Не удалось создать эскиз внешней окружности.");
-        return false;
-    }
+    CreateSketchOnPlane(part, planeXOY, sketchOuter, skDefOuter, doc2dOuter);
 
     DrawCircle2D(doc2dOuter, D);
 
-    if (!FinishSketch(skDefOuter))
-    {
-        AfxMessageBox(L"Не удалось завершить эскиз внешней окружности.");
-        return false;
-    }
+    FinishSketch(skDefOuter);
 
     // 3) Выдавить на s
-    if (!BossExtrude(part, sketchOuter, s))
-    {
-        AfxMessageBox(L"Не удалось выдавить цилиндр.");
-        return false;
-    }
-
-    // 4) Отверстие Ød через всё (делаем вырез глубиной s+1, как ты уже используешь)
+    BossExtrude(part, sketchOuter, s);
+    
+    // 4) Отверстие d через всё 
     ksEntityPtr sketchHole;
     ksSketchDefinitionPtr skDefHole;
     ksDocument2DPtr doc2dHole;
 
-    if (!CreateSketchOnPlane(part, planeXOY, sketchHole, skDefHole, doc2dHole))
-    {
-        AfxMessageBox(L"Не удалось создать эскиз отверстия.");
-        return false;
-    }
+    CreateSketchOnPlane(part, planeXOY, sketchHole, skDefHole, doc2dHole);
 
     DrawCircle2D(doc2dHole, (double)d);
 
-    if (!FinishSketch(skDefHole))
-    {
-        AfxMessageBox(L"Не удалось завершить эскиз отверстия.");
-        return false;
-    }
+    FinishSketch(skDefHole);
 
-    if (!CutExtrude(part, sketchHole, s + 1.0))
-    {
-        AfxMessageBox(L"Не удалось сделать отверстие.");
-        return false;
-    }
+    CutExtrude(part, sketchHole, s + 1.0);
 
 
     ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
@@ -130,7 +101,6 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
     ksDocument3DPtr doc3D;
     ksPartPtr part;
 
-    // === ПОЛУЧАЕМ PART ЧЕРЕЗ ГЛОБАЛЬНУЮ СЕССИЮ ===
     if (!g_KompasSession.CreateNewPart(doc3D, part))
     {
         AfxMessageBox(L"Не удалось создать 3D-документ через сессию KOMPAS.");
@@ -300,7 +270,6 @@ static ksEntityPtr FindLargestPlanarFace(ksPartPtr part)
 {
     if (!part) return nullptr;
 
-    // Обычно так получают коллекцию граней:
     ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
     if (!faces) return nullptr;
 
@@ -318,12 +287,11 @@ static ksEntityPtr FindLargestPlanarFace(ksPartPtr part)
 
         if (fdef->IsPlanar() != VARIANT_TRUE) continue;
 
-        // area: можно взять GetArea(0) — битовая маска, 0 обычно ок
         const double area = fdef->GetArea(0);
         if (area > bestArea)
         {
             bestArea = area;
-            bestFace = faceEnt; // это и есть entity грани
+            bestFace = faceEnt; 
         }
     }
 
@@ -336,14 +304,13 @@ static bool DrawHex_Cyclic_3a3b_VerticalSides(ksDocument2DPtr doc2d, double D2, 
     double R = D2 / 2.0;
 
     if (R <= 0.0) return false;
-    if (B1 <= 0.0 ||  B1 >= 2.0 * R) return false; // хорда не может быть >= диаметра
+    if (B1 <= 0.0 ||  B1 >= 2.0 * R) return false; 
 
     // Центральный угол theta между вершинами 0 и 3: B1 = 2R sin(theta/2)
     double theta = 2.0 * asin(B1 / (2.0 * R)); // рад
     double thetaDeg = theta * 180.0 / PI;
 
-    // Для чередования a,b,a,b,a,b и условия alpha+beta=120:
-    // thetaDeg = alpha + 120  => alpha = thetaDeg - 120
+
     double alphaDeg = thetaDeg - 120.0;
     if (alphaDeg <= 0.1 || alphaDeg >= 119.9)
         return false;
@@ -380,26 +347,18 @@ static bool DrawHex_Cyclic_3a3b_VerticalSides(ksDocument2DPtr doc2d, double D2, 
     return true;
 }
 
-// ------------------------------------------------------------
-// 2) 3 отверстия на болтовом круге ØD1, НО повернутые на 180°
-//    Было: (R,0), (R*cos120, R*sin120), (R*cos120, -R*sin120)
-//    После 180°: (-R,0), (-x,-y), (-x, y)
-// ------------------------------------------------------------
+
 static void Draw3HolesOnBoltCircle180(ksDocument2DPtr doc2d, double D1, double holeDiam)
 {
     const double PI = 3.14159265358979323846;
     double R = D1 / 2.0;
 
-    // первое отверстие на -X
     doc2d->ksCircle(-R, 0.0, holeDiam / 2.0, 1);
 
-    // два симметричных
     double ang = 120.0 * PI / 180.0;
     double x = R * cos(ang);
     double y = R * sin(ang);
-    // поворот 180° => (x,y)->(-x,-y)
     doc2d->ksCircle(-x, -y, holeDiam / 2.0, 1);
-    // третье было (x,-y) -> (-x, y)
     doc2d->ksCircle(-x, y, holeDiam / 2.0, 1);
 }
 static bool CreateCutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIANT_BOOL dir)
@@ -414,7 +373,6 @@ static bool CreateCutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIA
 
     if (!def->SetSketch(sketch)) return false;
 
-    // если включить "в обе стороны", dir игнорируется
     if (!def->SetSideParam(dir, etThroughAll, 0.0, 0.0, VARIANT_FALSE)) return false;
 
     return cut->Create() == VARIANT_TRUE;
@@ -425,10 +383,9 @@ static bool CutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIANT_BOO
     return CreateCutExtrudeThroughAll(part, sketch, dir);
 }
 
-// Вырезание "на глубину" (для зенковки)
 static bool CreateCutExtrudeBlind(ksPartPtr part, ksEntityPtr sketch, double depth, VARIANT_BOOL side1)
 {
-    //if (!part || !sketch || depth <= 0.0) return false;
+
 
     ksEntityPtr cut = part->NewEntity(o3d_cutExtrusion);
     if (!cut) return false;
@@ -437,8 +394,6 @@ static bool CreateCutExtrudeBlind(ksPartPtr part, ksEntityPtr sketch, double dep
     if (!def) return false;
 
     if (!def->SetSketch(sketch)) return false;
-
-    //if (!def->SetSideParam(side1, etBlind, depth, 0.0, VARIANT_FALSE)) return false;
     def->SetSideParam(side1, etBlind, depth, 0.0, VARIANT_FALSE);
 
     return cut->Create() == VARIANT_TRUE;
@@ -473,189 +428,61 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
 
     ksDocument3DPtr doc3D;
     ksPartPtr part;
-    if (!g_KompasSession.CreateNewPart(doc3D, part))
-    {
-        AfxMessageBox(L"Не удалось создать 3D-документ через сессию KOMPAS.");
-        return false;
-    }
+    g_KompasSession.CreateNewPart(doc3D, part);
 
-    // Базовая плоскость XOY
     ksEntityPtr planeXOY = part->GetDefaultEntity(o3d_planeXOY);
-    if (!planeXOY)
-    {
-        AfxMessageBox(L"Не удалось получить плоскость XOY.");
-        return false;
-    }
 
-    // Простые проверки, чтобы не получать мусор
-    if (D2 <= 0 || B1 <= 0 || D1 <= 0 ||  d1 <= 0 || d2 <= 0)
-    {
-        AfxMessageBox(L"Некорректные размеры (нулевые/отрицательные).");
-        return false;
-    }
-    if (B1 >= D2)
-    {
-        AfxMessageBox(L"B1 должно быть меньше D2 (иначе хорда на окружности невозможна).");
-        return false;
-    }
-    if (d1 >= d2)
-    {
-        AfxMessageBox(L"Зенковка должна быть больше отверстия: d2 > d1.");
-        return false;
-    }
 
-    // -------------------- ШАГ 1-2: ЭСКИЗ (ТОЛЬКО МНОГОУГОЛЬНИК!) --------------------
     ksEntityPtr sketchBase;
     ksSketchDefinitionPtr skDefBase;
     ksDocument2DPtr doc2dBase;
 
-    if (!CreateSketchOnPlane(part, planeXOY, sketchBase, skDefBase, doc2dBase))
-    {
-        AfxMessageBox(L"Не удалось создать эскиз основания.");
-        return false;
-    }
+    CreateSketchOnPlane(part, planeXOY, sketchBase, skDefBase, doc2dBase);
 
-    // НЕ рисуем окружность ØD2, иначе выдавится круг.
-    // ШАГ 2: неправильный шестиугольник, вершины на ØD2, две стороны вертикальные
-    if (!DrawHex_Cyclic_3a3b_VerticalSides(doc2dBase, (double)D2, (double)B1))
-    {
-        AfxMessageBox(L"Не удалось построить неправильный шестиугольник. Проверь D2 и B1.");
-        return false;
-    }
-
-    if (!FinishSketch(skDefBase))
-    {
-        AfxMessageBox(L"Не удалось завершить эскиз основания.");
-        return false;
-    }
-
-    // -------------------- ШАГ 3: ВЫДАВЛИВАНИЕ НА 3 --------------------
+    // неправильный шестиугольник, вершины на ØD2, две стороны вертикальные
+    DrawHex_Cyclic_3a3b_VerticalSides(doc2dBase, (double)D2, (double)B1);
+    FinishSketch(skDefBase);
     const double h = 3.0;
-    if (!BossExtrude(part, sketchBase, h))
-    {
-        AfxMessageBox(L"Не удалось выдавить основание.");
-        return false;
-    }
-
-    // -------------------- ШАГ 4: 3 ОТВЕРСТИЯ + ЗЕНКОВКА --------------------
-
-    // 4.1) Отверстия Ød1 (сквозь)
-    //ksEntityPtr planeXOY = part->GetDefaultEntity(o3d_planeXOY);
+    BossExtrude(part, sketchBase, h);
     ksEntityPtr planeTop;
-    if (!CreateOffsetPlaneXOY(part, h, planeTop, VARIANT_FALSE))
-    {
-        AfxMessageBox(L"Не удалось создать верхнюю плоскость.");
-        return false;
-    }
+    CreateOffsetPlaneXOY(part, h, planeTop, VARIANT_FALSE);
     ksEntityPtr topFace = planeXOY;
-    if (!topFace)
-    {
-        AfxMessageBox(L"Не удалось найти плоскую грань для эскиза.");
-        return false;
-    }
+
 
     ksEntityPtr sketchHoles;
     ksSketchDefinitionPtr skDefHoles;
     ksDocument2DPtr doc2dHoles;
 
-    if (!CreateSketchOnPlane(part, planeXOY, sketchHoles, skDefHoles, doc2dHoles))
-    {
-        AfxMessageBox(L"Не удалось создать эскиз на грани.");
-        return false;
-    }
-
+    CreateSketchOnPlane(part, planeXOY, sketchHoles, skDefHoles, doc2dHoles);
     Draw3HolesOnBoltCircle180(doc2dHoles, (double)D1, (double)d1);
 
-    if (!FinishSketch(skDefHoles))
-    {
-        AfxMessageBox(L"Не удалось завершить эскиз отверстий.");
-        return false;
-    }
-    if (!CutExtrudeThroughAll(part, sketchHoles, VARIANT_FALSE))
-    //if (!CutThroughAll_AutoDir(part, sketchHoles))
-    {
-        AfxMessageBox(L"Не удалось вырезать отверстия Ød1.");
-        return false;
-    }
+    FinishSketch(skDefHoles);
+    CutExtrudeThroughAll(part, sketchHoles, VARIANT_FALSE);
 
-    // 4.2) Зенковка Ød2 (неглубоко сверху)
     ksEntityPtr sketchCsk;
     ksSketchDefinitionPtr skDefCsk;
     ksDocument2DPtr doc2dCsk;
 
-    if (!CreateSketchOnPlane(part, planeXOY, sketchCsk, skDefCsk, doc2dCsk))
-    {
-        AfxMessageBox(L"Не удалось создать эскиз зенковки.");
-        return false;
-    }
+    CreateSketchOnPlane(part, planeXOY, sketchCsk, skDefCsk, doc2dCsk);
 
     Draw3HolesOnBoltCircle180(doc2dCsk, (double)D1, (double)d2);
 
-    if (!FinishSketch(skDefCsk))
-    {
-        AfxMessageBox(L"Не удалось завершить эскиз зенковки.");
-        return false;
-    }
+    FinishSketch(skDefCsk);
+    const double cskDepth = 1.5; 
+    CreateCutExtrudeBlind(part, sketchCsk, cskDepth, VARIANT_FALSE);
 
-    const double cskDepth = 1.5; // если надо - меняй
-    if (!CreateCutExtrudeBlind(part, sketchCsk, cskDepth, VARIANT_FALSE))
-    {
-        AfxMessageBox(L"Не удалось выполнить зенковку Ød2.");
-        return false;
-    }
-
-
-    if (D <= 0 || l <= 0)
-    {
-        AfxMessageBox(L"Некорректные размеры для пункта 1: D и l должны быть > 0.");
-        return false;
-    }
-
-    // 1) Создаём плоскость на высоте h=3 (верх основания)
-    /*ksEntityPtr planeAtTop;
-    if (!CreateOffsetPlaneXOY(part, h, planeAtTop, VARIANT_TRUE))
-    {
-        AfxMessageBox(L"Не удалось создать плоскость на верхней поверхности (offset h).");
-        return false;
-    }*/
-
-    // 2) Эскиз на этой плоскости
     ksEntityPtr sketchBossD;
     ksSketchDefinitionPtr skDefBossD;
     ksDocument2DPtr doc2dBossD;
 
-    if (!CreateSketchOnPlane(part, planeXOY, sketchBossD, skDefBossD, doc2dBossD))
-    {
-        AfxMessageBox(L"Не удалось создать эскиз для выдавливания ØD.");
-        return false;
-    }
-
-    // 3) Рисуем окружность ØD (центр в (0,0))
+    CreateSketchOnPlane(part, planeXOY, sketchBossD, skDefBossD, doc2dBossD);
     const double R = (double)D / 2.0;
-    // Вариант 1: окружность по центру и радиусу (чаще всего так)
     doc2dBossD->ksCircle(0.0, 0.0, R, 1);
+    !FinishSketch(skDefBossD);
 
-    // Завершаем эскиз
-    if (!FinishSketch(skDefBossD))
-    {
-        AfxMessageBox(L"Не удалось завершить эскиз ØD.");
-        return false;
-    }
-
-    // 4) Выдавливаем на l (по умолчанию обычно идёт по +Z, если у тебя BossExtrude так сделан)
-    if (!BossExtrude(part, sketchBossD, l))
-    {
-        AfxMessageBox(L"Не удалось выдавить цилиндр ØD на l.");
-        return false;
-    }
+    BossExtrude(part, sketchBossD, l);
 
 
-    // -------------------- ПУНКТ 2: Ød вырезать на +3 по Z --------------------
-    if (d <= 0)
-    {
-        AfxMessageBox(L"Некорректный d для пункта 2 (должен быть > 0).");
-        return false;
-    }
 
     ksEntityPtr sketchCut_d;
     ksSketchDefinitionPtr skDefCut_d;

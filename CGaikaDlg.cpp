@@ -38,13 +38,10 @@ BEGIN_MESSAGE_MAP(CGaikaDlg, CDialogEx)
 END_MESSAGE_MAP()
 
 
-// Обработчики сообщений CGaikaDlg
-
 BOOL CGaikaDlg::OnInitDialog()
 {
     CDialogEx::OnInitDialog();
 
-    // 1. Заполняем ComboBox значениями d
     m_combo_d.ResetContent();
 
     m_combo_d.AddString(L"10");
@@ -57,9 +54,7 @@ BOOL CGaikaDlg::OnInitDialog()
     m_combo_d.AddString(L"60");
     m_combo_d.AddString(L"80");
 
-    
 
-    // 3. Выбираем в ComboBox значение m_d
     CString s;
     s.Format(L"%d", m_d);
 
@@ -69,7 +64,6 @@ BOOL CGaikaDlg::OnInitDialog()
     else
         m_combo_d.SetCurSel(0);
 
-    // 4. Заполняем список параметров
     FillParamsList();
 
     return TRUE;
@@ -77,7 +71,6 @@ BOOL CGaikaDlg::OnInitDialog()
 
 void CGaikaDlg::FillParamsList()
 {
-    // Считать выбранный d из ComboBox
     int sel = m_combo_d.GetCurSel();
     if (sel < 0)
         return;
@@ -88,11 +81,8 @@ void CGaikaDlg::FillParamsList()
 
     m_listParams.ResetContent();
 
-    if (!ApplyTableCommon())
-    {
-        m_listParams.AddString(L"Нет данных для выбранного d");
-        return;
-    }
+    ApplyTableCommon();
+
 
     CString line;
 
@@ -125,11 +115,8 @@ void CGaikaDlg::OnBnClickedOk()
         m_d = _wtoi(text);
     }
 
-    if (!ApplyTableCommon())
-    {
-        AfxMessageBox(L"Нет данных таблицы для выбранного d.");
-        return;
-    }
+    ApplyTableCommon();
+
 
     CDialogEx::OnOK();
 }
@@ -143,7 +130,7 @@ void CGaikaDlg::OnCbnSelchangeCombo1()
 bool CGaikaDlg::ApplyTableCommon()
 {
     // По m_d заполняем: m_thread, m_D, m_s, а m_l берём по m_exec (1/2)
-    // Если d не найден — return false
+    // Если d не найден — выходим
 
     double l1 = 0.0;
     double l2 = 0.0;
@@ -173,7 +160,6 @@ bool CGaikaDlg::ApplyTableCommon()
 
 void CGaikaDlg::OnBnClickedBuild()
 {
-    // 1) Считываем d из ComboBox
     int sel = m_combo_d.GetCurSel();
     if (sel < 0)
     {
@@ -185,18 +171,12 @@ void CGaikaDlg::OnBnClickedBuild()
     m_combo_d.GetLBText(sel, text);
     m_d = _wtoi(text);
 
-    // 2) Подставляем остальные параметры по таблице (резьба, D, s, l)
-    if (!ApplyTableCommon())
-    {
-        AfxMessageBox(L"Нет данных таблицы для выбранного d.");
-        return;
-    }
-
-    // 3) Запуск построения в KOMPAS
+    ApplyTableCommon();
+ 
     bool ok = BuildGaikaInKompas(m_exec, m_m, m_d, m_thread, m_D, m_s, m_l, false);
     if (!ok)
     {
-        AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
+        AfxMessageBox(L"Построение не выполнено.");
     }
 }
 
@@ -210,14 +190,13 @@ bool CGaikaDlg::GailkaForSborka(int sb_d1, ksDocument3DPtr& outDoc3D, int isp)
     case 52: m_d = 40; break;
 
     default:
-        AfxMessageBox(L"неправильный параметр d.");
         return false;
     }
     ApplyTableCommon();
     bool ok = BuildGaikaInKompas(isp, m_m, m_d, m_thread, m_D, m_s, m_l, true, outDoc3D);
     if (!ok)
     {
-        AfxMessageBox(L"Построение не выполнено (ошибка запуска KOMPAS или создания документа).");
+        AfxMessageBox(L"Построение не выполнено.");
     }
     return true;
 }

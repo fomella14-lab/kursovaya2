@@ -9,7 +9,6 @@ static bool TryAddThreadOnCircularEdge(ksPartPtr part, ksEntityPtr edgeEntity, d
     if (ed == nullptr) return false;
     if (!ed->IsCircle()) return false;
 
-    // ��� �������� ����� � �����
     IDispatchPtr facePlus = ed->GetAdjacentFace(VARIANT_TRUE);
     IDispatchPtr faceMinus = ed->GetAdjacentFace(VARIANT_FALSE);
     if (facePlus == nullptr || faceMinus == nullptr)
@@ -21,22 +20,18 @@ static bool TryAddThreadOnCircularEdge(ksPartPtr part, ksEntityPtr edgeEntity, d
     ksThreadDefinitionPtr thDef = threadEnt->GetDefinition();
     if (thDef == nullptr) return false;
 
-    // ������� ������ � �����
     if (!thDef->SetBaseObject(edgeEntity))
         return false;
 
-    // ������ KOMPAS-� ��� �� ���� ����� ����� ������/�����
     thDef->PutfaceValue(VARIANT_TRUE);
     thDef->SetFaceBegin(facePlus);
     thDef->SetFaceEnd(faceMinus);
 
-    // ��������� ������
     thDef->PutautoDefinDr(VARIANT_FALSE);
     thDef->Putdr(diam);
     thDef->Putp(pitch);
     thDef->Putlength(length);
 
-    // ������� �������
     return threadEnt->Create() ? true : false;
 }
 
@@ -62,10 +57,8 @@ static bool ParseThreadMetric(const CString& thread, double& outDiam, double& ou
 
 static void DrawHexagon2D(ksDocument2DPtr doc2d, double D)
 {
-    // ���������� ������������� ����� ������ ��������� ���������� R = D/2
     const double R = D * 0.5;
 
-    // �������� �� 30�, ����� ���� �������� ����� ������������� (��� � �����)
     const double a0 = 30.0 * 3.14159265358979323846 / 180.0;
 
     double x[6], y[6];
@@ -76,7 +69,6 @@ static void DrawHexagon2D(ksDocument2DPtr doc2d, double D)
         y[i] = R * std::sin(a);
     }
 
-    // 6 ��������
     for (int i = 0; i < 6; ++i)
     {
         int j = (i + 1) % 6;
@@ -157,7 +149,7 @@ static ksEntityPtr FindLastCircularEdge(ksPartPtr part)
         if (ed == nullptr) continue;
 
         if (ed->IsCircle())
-            lastCircleEdge = e; // ���������� ���������
+            lastCircleEdge = e; 
     }
 
     return lastCircleEdge;
@@ -240,10 +232,8 @@ static bool CreateOffsetPlaneXOY_Gnezdo(ksPartPtr part, double offset, ksEntityP
     // offset всегда по модулю
     const double off = fabs(offset);
 
-    // direction задаёт сторону: TRUE => +off, FALSE => -off
     def->Putoffset(direction == VARIANT_TRUE ? off : -off);
 
-    // НОРМАЛЬ/ориентация плоскости фиксируем: всегда TRUE
     def->Putdirection(VARIANT_TRUE);
 
     return outPlane->Create() == VARIANT_TRUE;

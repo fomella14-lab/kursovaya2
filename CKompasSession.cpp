@@ -10,12 +10,6 @@ CKompasSession::~CKompasSession()
         CoUninitialize();
 }
 
-void CKompasSession::ShowHr(LPCWSTR prefix, HRESULT hr)
-{
-    CString msg;
-    msg.Format(L"%s HRESULT=0x%08X", prefix, (unsigned)hr);
-    AfxMessageBox(msg);
-}
 
 bool CKompasSession::EnsureStarted()
 {
@@ -42,7 +36,6 @@ bool CKompasSession::EnsureStarted()
         hr = m_kompas.CreateInstance(CLSID_Application);
         if (FAILED(hr) || m_kompas == nullptr)
         {
-            ShowHr(L"Не удалось запустить KOMPAS-3D.", hr);
             return false;
         }
     }
@@ -99,7 +92,7 @@ bool CKompasSession::CreateNewAssembly(ksDocument3DPtr& outDoc3D, ksPartPtr& out
         AfxMessageBox(L"Document3D() вернул NULL.");
         return false;
     }
-    // Создаём документ и гарантируем, что это именно сборка (не деталь).
+
     VARIANT_BOOL ok = doc3D->Create(VARIANT_FALSE, VARIANT_FALSE);
     if (ok == VARIANT_TRUE && doc3D->IsDetail() == VARIANT_TRUE)
     {
@@ -108,16 +101,11 @@ bool CKompasSession::CreateNewAssembly(ksDocument3DPtr& outDoc3D, ksPartPtr& out
     }
     if (ok != VARIANT_TRUE || doc3D->IsDetail() == VARIANT_TRUE)
     {
-        AfxMessageBox(L"Не удалось создать документ сборки (Create вернул деталь).");
+        AfxMessageBox(L"Не удалось создать документ сборки.");
         return false;
     }
 
     ksPartPtr part = doc3D->GetPart(pTop_Part);
-    if (part == nullptr)
-    {
-        AfxMessageBox(L"GetPart(pTop_Part) вернул NULL (сборка).");
-        return false;
-    }
 
     outDoc3D = doc3D;
     outPart = part;

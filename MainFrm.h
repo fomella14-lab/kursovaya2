@@ -3,7 +3,7 @@
 //
 
 #pragma once
-
+class Ckursovaya2Doc;
 class CMainFrame : public CFrameWnd
 {
 	
@@ -27,8 +27,11 @@ public:
 #ifdef _DEBUG
 	virtual void AssertValid() const;
 	virtual void Dump(CDumpContext& dc) const;
-#endif
 
+
+#endif
+public:
+	Ckursovaya2Doc* GetDocument();
 protected:  // встроенные члены панели элементов управления
 	CToolBar          m_wndToolBar;
 	CStatusBar        m_wndStatusBar;
@@ -41,6 +44,10 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 public:
+	afx_msg void OnSbMenu();
+	afx_msg void OnShaibaMenu();
+	afx_msg void OnGnezdoMenu();
+	afx_msg void OnGaikaMenu();
 	afx_msg void OnOpenKompasTest();
 	virtual BOOL OnCreateClient(LPCREATESTRUCT lpcs, CCreateContext* pContext);
 };
