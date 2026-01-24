@@ -184,14 +184,19 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
 
         ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
         int cnt = faces->GetCount();
-        ksEntityPtr lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 2)) : nullptr;
+        ksEntityPtr lastFace = faces ? ksEntityPtr(faces->GetByIndex(7)) : nullptr;
         lastFace->Putname(L"gaika_gr");
         lastFace->Update();
 
 
-        lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 3)) : nullptr;
+
+        lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 2)) : nullptr;
         lastFace->Putname(L"gaika_soo");
         lastFace->Update();
+
+
+        ksSelectionMngPtr sel = doc3D->GetSelectionMng();
+        sel->Select(lastFace);
 
         part->Update();
         doc3D->RebuildDocument();
@@ -266,14 +271,16 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
 
         ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
         int cnt = faces->GetCount();
-        ksEntityPtr lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 2)) : nullptr;
+        ksEntityPtr lastFace = faces ? ksEntityPtr(faces->GetByIndex(6)) : nullptr;
         lastFace->Putname(L"gaika_gr");
         lastFace->Update();
 
-
-        lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 3)) : nullptr;
+        lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 2)) : nullptr;
         lastFace->Putname(L"gaika_soo");
         lastFace->Update();
+
+        ksSelectionMngPtr sel = doc3D->GetSelectionMng();
+        sel->Select(lastFace);
 
         part->Update();
         doc3D->RebuildDocument();
@@ -712,12 +719,12 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
         lastFace->Putname(L"gnezdo_gr");
         lastFace->Update();
 
-        //CString line;
-
-        //line.Format((L"%d"), cnt);
-        //AfxMessageBox(line);
         lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt-3)) : nullptr;
         lastFace->Putname(L"gnezdo_soo");
+        lastFace->Update();
+
+        lastFace = faces ? ksEntityPtr(faces->GetByIndex(7)) : nullptr;
+        lastFace->Putname(L"gnezdo_gr_niz");
         lastFace->Update();
 
         ksSelectionMngPtr sel = doc3D->GetSelectionMng();

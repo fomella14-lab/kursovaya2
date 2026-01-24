@@ -543,12 +543,59 @@ bool Soosnost(ksDocument3DPtr asmDoc,ksPartPtr partA, const wchar_t* cylNameA,ks
         return false;
     }
 
-    VARIANT_BOOL ok = asmDoc->AddMateConstraint((long)MateConstraintType::mc_Concentric,
-        a, b,
-        direction, VARIANT_TRUE, val);
+    
+        VARIANT_BOOL ok = asmDoc->AddMateConstraint((long)MateConstraintType::mc_Concentric,
+            a, b,
+            direction, VARIANT_TRUE, val);
+
+        if (ok != VARIANT_TRUE)
+        {
+            AfxMessageBox(L"Concentric: AddMateConstraint вернул FALSE");
+            return false;
+        }
+    
+    
+
+    return true;
+}
+
+inline bool Rasstoyanie(ksDocument3DPtr asmDoc,
+    ksPartPtr partA, const wchar_t* faceA,
+    ksPartPtr partB, const wchar_t* faceB,
+    double distance,
+    short direction = 1,
+    short fixed = 1)
+{
+    if (!asmDoc || !partA || !partB)
+    {
+        AfxMessageBox(L"MateDistanceByNames: nullptr doc/part");
+        return false;
+    }
+
+    ksEntityPtr a = FindFaceByName(partA, faceA);
+    ksEntityPtr b = FindFaceByName(partB, faceB);
+
+    if (!a || !b)
+    {
+        CString msg;
+        msg.Format(L"Distance: не найдены грани:\nA=%s\nB=%s", faceA, faceB);
+        AfxMessageBox(msg);
+        return false;
+    }
+
+
+    VARIANT_BOOL ok = asmDoc->AddMateConstraint(
+        (long)mc_Distance,
+        a,
+        b,
+        direction,
+        fixed,
+        distance   // ← ВАЖНО
+    );
+
     if (ok != VARIANT_TRUE)
     {
-        AfxMessageBox(L"Concentric: AddMateConstraint вернул FALSE");
+        AfxMessageBox(L"AddMateConstraint(mc_Distance) вернул FALSE");
         return false;
     }
 
@@ -621,17 +668,26 @@ void CSborkaDlg::OnBnClickedBuild()
     if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, sh2Path, asmTop, false, sh2Part))   return;
     if (!InsertM3DToAssembly_SetPartFromFile(asmDoc, gaPath, asmTop, false, gaPart))    return;
 
-    asmDoc->RebuildDocument(); 
-    Soosnost(asmDoc, gnezdoPart, L"gnezdo_soo", sh1Part, L"sh_soo", (short)-1);
+    //double val = 3.141592653589793; // 180° в радианах
+    //ksEntityPtr a = FindFaceByName(gaPart, L"gaika_gr");
+    //ksEntityPtr b = FindFaceByName(gnezdoPart, L"gnezdo_gr");
+    ////VARIANT_BOOL ok = asmDoc->AddMateConstraint((long)MateConstraintType::mc_Angle,a, b,1,VARIANT_TRUE,0);
+
+    //ksPlacementPtr pl = gaPart->GetPlacement();
+    //pl->SetOrigin(0, 0, -60);
+    //// обычно достаточно, но если есть SetPlacement у part — вызови:
+    //gaPart->SetPlacement(pl);
+    //gaPart->UpdatePlacement();
+
+    Soosnost(asmDoc, gnezdoPart, L"gnezdo_soo", sh1Part, L"sh_soo", (short)0);
     Sovpadeniye(asmDoc, gnezdoPart, L"gnezdo_gr", sh1Part, L"sh_gr_niz", (short)0);
     Sovpadeniye(asmDoc, sh1Part, L"sh_gr_verh", sh2Part, L"sh_gr_niz", (short)0);
-
     Soosnost(asmDoc, sh2Part, L"sh_soo", sh1Part, L"sh_soo", (short)0);
-
+    Soosnost(asmDoc, gnezdoPart, L"gnezdo_soo", gaPart, L"gaika_soo", (short)0);
+    Rasstoyanie(asmDoc,  gnezdoPart, L"gnezdo_gr_niz", gaPart, L"gaika_gr", -L_max, -1, (short)0);
 
     // Соосность цилиндров
     //Soosnost(asmDoc, basePart, L"gnezdo_soo", shPart, L"shaiba_soo");
-
     // Перестроить
     asmDoc->RebuildDocument();
 
