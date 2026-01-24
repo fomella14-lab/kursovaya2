@@ -488,28 +488,16 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
     ksSketchDefinitionPtr skDefCut_d;
     ksDocument2DPtr doc2dCut_d;
 
-    if (!CreateSketchOnPlane(part, planeXOY, sketchCut_d, skDefCut_d, doc2dCut_d))
-    {
-        AfxMessageBox(L"Не удалось создать эскиз для выреза Ød.");
-        return false;
-    }
+    CreateSketchOnPlane(part, planeXOY, sketchCut_d, skDefCut_d, doc2dCut_d);
 
     // окружность Ød в центре
     doc2dCut_d->ksCircle(0.0, 0.0, (double)d / 2.0, 1);
 
-    if (!FinishSketch(skDefCut_d))
-    {
-        AfxMessageBox(L"Не удалось завершить эскиз для выреза Ød.");
-        return false;
-    }
+    FinishSketch(skDefCut_d);
 
     const double cutDepth = 3.0;
 
-        if (!CreateCutExtrudeBlind(part, sketchCut_d, cutDepth, po_z))
-        {
-            AfxMessageBox(L"Не удалось выполнить вырез Ød на 3 мм.");
-            return false;
-        }
+        CreateCutExtrudeBlind(part, sketchCut_d, cutDepth, po_z);
         ksEntityPtr d_hole_plane;
         CreateOffsetPlaneXOY(part, cutDepth, d_hole_plane);
     
@@ -517,28 +505,16 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
         ksSketchDefinitionPtr skDef_d_hole;
         ksDocument2DPtr doc2d_d_hole;
 
-        if (!CreateSketchOnPlane(part, d_hole_plane, sketch_d_hole, skDef_d_hole, doc2d_d_hole))
-        {
-            AfxMessageBox(L"Не удалось создать эскиз для выдавливания по резьбе.");
-            return false;
-        }
+        CreateSketchOnPlane(part, d_hole_plane, sketch_d_hole, skDef_d_hole, doc2d_d_hole);
         doc2d_d_hole->ksCircle(0.0, 0.0, (double)int_thread / 2.0, 1);
         FinishSketch(skDef_d_hole);
 
         CreateCutExtrudeBlind(part, sketch_d_hole, cutDepth, po_z);
-        //static bool CreateCutExtrudeThroughAll(ksPartPtr part, ksEntityPtr sketch, VARIANT_BOOL dir)
         
-        if (!CreateCutExtrudeThroughAll(part, sketch_d_hole, po_z))
-        {
-            AfxMessageBox(L"Не удалось четатам.");
-            return false;
-        }
-
+        CreateCutExtrudeThroughAll(part, sketch_d_hole, po_z);
         double thDiam = 0.0, thPitch = 0.0;
-        if (ParseThreadMetric(thread, thDiam, thPitch))
-        {
-            AddThreadAutoOnLastCylinder(part, l * 0.6, thDiam, thPitch, 0);
-        }
+        ParseThreadMetric(thread, thDiam, thPitch);
+
 
         ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
         int cnt = faces->GetCount();
