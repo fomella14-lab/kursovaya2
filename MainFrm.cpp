@@ -29,6 +29,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_COMMAND(ID_SHAIBA_MENU, &CMainFrame::OnShaibaMenu)
 	ON_COMMAND(ID_GNEZDO_MENU, &CMainFrame::OnGnezdoMenu)
 	ON_COMMAND(ID_GAIKA_MENU, &CMainFrame::OnGaikaMenu)
+	ON_WM_CONTEXTMENU()
 END_MESSAGE_MAP()
 
 static UINT indicators[] =
@@ -69,7 +70,6 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
 	}
 	m_wndStatusBar.SetIndicators(indicators, sizeof(indicators)/sizeof(UINT));
 
-	// TODO: Удалите эти три строки, если не собираетесь закреплять панель инструментов
 	m_wndToolBar.EnableDocking(CBRS_ALIGN_ANY);
 	EnableDocking(CBRS_ALIGN_ANY);
 	DockControlBar(&m_wndToolBar);
@@ -132,13 +132,11 @@ void CMainFrame::OnOpenKompasTest()
 		hr = kompas.CreateInstance(CLSID_Application);
 		if (FAILED(hr))
 		{
-			AfxMessageBox(L"Не удалось создать COM-объект KOMPAS (CLSID_Application).");
 			if (needUninit) CoUninitialize();
 			return;
 		}
 
-		kompas->PutVisible(VARIANT_TRUE);   // у тебя именно PutVisible
-		// kompas->Visible = VARIANT_TRUE;  // тоже должно работать
+		kompas->PutVisible(VARIANT_TRUE);   
 
 	}
 	catch (const _com_error& e)
@@ -200,3 +198,20 @@ void CMainFrame::OnGaikaMenu()
 	if (dlg.DoModal() == IDOK) pDoc->UpdateAllViews(NULL);
 }
 
+
+void CMainFrame::OnContextMenu(CWnd* /*pWnd*/, CPoint point)
+{
+	CMenu menu;
+	if (!menu.LoadMenu(IDR_MENU2))
+		return;
+
+	CMenu* pPopup = menu.GetSubMenu(0);
+	if (!pPopup)
+		return;
+
+	pPopup->TrackPopupMenu(
+		TPM_LEFTALIGN | TPM_RIGHTBUTTON,
+		point.x, point.y,
+		this
+	);
+}

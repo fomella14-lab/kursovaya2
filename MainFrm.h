@@ -50,6 +50,7 @@ public:
 	afx_msg void OnGaikaMenu();
 	afx_msg void OnOpenKompasTest();
 	virtual BOOL OnCreateClient(LPCREATESTRUCT lpcs, CCreateContext* pContext);
+	afx_msg void OnContextMenu(CWnd* /*pWnd*/, CPoint /*point*/);
 };
 
 

@@ -195,20 +195,13 @@ int main() {
 
 	try {
 		KompasObjectPtr kompas;
-
-		// Надёжнее по CLSID из named_guids
 		hr = kompas.CreateInstance(CLSID_Application);
 		if (FAILED(hr)) { CoUninitialize(); return 2; }
 
-		// ВАЖНО: у тебя PutVisible / GetVisible
 		kompas->PutVisible(VARIANT_TRUE);
-
-		// Альтернатива (должно тоже работать, т.к. есть __declspec(property)):
-		// kompas->Visible = VARIANT_TRUE;
 
 	}
 	catch (const _com_error& e) {
-		// Если хочешь — вывод e.ErrorMessage()
 		CoUninitialize();
 		return 3;
 	}

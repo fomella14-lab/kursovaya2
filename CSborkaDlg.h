@@ -46,4 +46,5 @@ public:
 	afx_msg void OnCbnSelchangeComboGisp();
 	int isp = 1;
 	CString savePath;
+	afx_msg void OnSbMenu();
 };

@@ -68,7 +68,7 @@ void Ckursovaya2Doc::Serialize(CArchive& ar)
 
 #ifdef SHARED_HANDLERS
 
-// Поддержка для эскизов
+
 void Ckursovaya2Doc::OnDrawThumbnail(CDC& dc, LPRECT lprcBounds)
 {
 	// Измените этот код для отображения данных документа

@@ -1,6 +1,6 @@
-п»ї//{{NO_DEPENDENCIES}}
-// Р’РєР»СЋС‡Р°РµРјС‹Р№ С„Р°Р№Р», СЃРѕР·РґР°РЅРЅС‹Р№ РІ Microsoft Visual C++.
-// РСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ kursovaya2.rc
+//{{NO_DEPENDENCIES}}
+// Включаемый файл, созданный в Microsoft Visual C++.
+// Используется kursovaya2.rc
 //
 #define IDD_ABOUTBOX                    100
 #define IDP_OLE_INIT_FAILED             100
@@ -10,6 +10,8 @@
 #define IDD_DIALOG_SHAIBA               312
 #define IDD_DIALOG_GNEZDA               314
 #define IDD_SB_DLG                      316
+#define IDR_MENU1                       318
+#define IDR_MENU2                       319
 #define IDC_COMBO1                      1003
 #define IDC_LIST1                       1005
 #define IDC_BUILD                       1006
@@ -30,13 +32,17 @@
 #define ID_KOMPAS_32775                 32775
 #define ID_GAIKA_MENU                   32776
 #define ID_GNEZDO_MENU                  32777
+#define ID_32778                        32778
+#define ID_32779                        32779
+#define ID_32780                        32780
+#define ID_32781                        32781
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        318
-#define _APS_NEXT_COMMAND_VALUE         32778
+#define _APS_NEXT_RESOURCE_VALUE        320
+#define _APS_NEXT_COMMAND_VALUE         32782
 #define _APS_NEXT_CONTROL_VALUE         1018
 #define _APS_NEXT_SYMED_VALUE           310
 #endif
