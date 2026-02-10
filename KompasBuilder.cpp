@@ -30,6 +30,13 @@ bool BuildShaibaInKompas(int d, int D, double s, bool sborka)
     return BuildShaibaInKompas(d, D, s, sborka, dummy);
 }
 
+bool SaveDetail(const CString& savePath, ksDocument3DPtr doc)
+{
+    if (doc->SaveAs(savePath.GetString()) != VARIANT_TRUE) return false;
+
+    return true;
+}
+
 bool BuildShaibaInKompas(int d, int D, double s, bool sborka, ksDocument3DPtr& outDoc3D)
 {
     ksDocument3DPtr doc3D;
@@ -152,21 +159,37 @@ bool BuildGaikaInKompas(int exec, int m, int d, const CString& thread,
 
         if (!CutExtrude(part, sketchHole, l + 1.0)) return false;
 
+
+        //фаска снизу
+        ksEntityPtr chamferEntity = part->NewEntity(o3d_chamfer);
+        ksChamferDefinitionPtr chamferDef = chamferEntity->GetDefinition();
+        ksEntityCollectionPtr chamferEdges(chamferDef->array());
+
         ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
+        faces->refresh();
         int cnt = faces->GetCount();
+        ksEntityPtr face = faces->GetByIndex(cnt - 2);
+        if (!face) return false;
+
+        ksFaceDefinitionPtr faceDef = face->GetDefinition();
+        if (!faceDef) return false;
+
+        ksEdgeCollectionPtr faceEdges = faceDef->EdgeCollection();
+        faceEdges->refresh();
+        IDispatchPtr dispEdge = faceEdges->Last();
+        chamferEdges->Add(dispEdge);
+        chamferDef->SetChamferParam(VARIANT_FALSE, 0.5, 0.5);
+
+        chamferEntity->Create();
+
+        
         ksEntityPtr lastFace = faces ? ksEntityPtr(faces->GetByIndex(7)) : nullptr;
         lastFace->Putname(L"gaika_gr");
         lastFace->Update();
 
-
-
         lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt - 2)) : nullptr;
         lastFace->Putname(L"gaika_soo");
         lastFace->Update();
-
-
-        ksSelectionMngPtr sel = doc3D->GetSelectionMng();
-        sel->Select(lastFace);
 
         part->Update();
         doc3D->RebuildDocument();
@@ -439,7 +462,7 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
 
     CreateSketchOnPlane(part, planeXOY, sketchBase, skDefBase, doc2dBase);
 
-    // неправильный шестиугольник, вершины на ØD2, две стороны вертикальные
+    // неправильный шестиугольник, вершины на диаметр D2, две стороны вертикальные
     DrawHex_Cyclic_3a3b_VerticalSides(doc2dBase, (double)D2, (double)B1);
     FinishSketch(skDefBase);
     const double h = 3.0;
@@ -490,54 +513,100 @@ bool BuildGnezdoInKompas(CString thread, int d, double d1, int d2, int D, int D1
 
     CreateSketchOnPlane(part, planeXOY, sketchCut_d, skDefCut_d, doc2dCut_d);
 
-    // окружность Ød в центре
+    // окружность диаметром d в центре
     doc2dCut_d->ksCircle(0.0, 0.0, (double)d / 2.0, 1);
 
     FinishSketch(skDefCut_d);
 
     const double cutDepth = 3.0;
 
-        CreateCutExtrudeBlind(part, sketchCut_d, cutDepth, po_z);
-        ksEntityPtr d_hole_plane;
-        CreateOffsetPlaneXOY(part, cutDepth, d_hole_plane);
+    CreateCutExtrudeBlind(part, sketchCut_d, cutDepth, po_z);
+    ksEntityPtr d_hole_plane;
+    CreateOffsetPlaneXOY(part, cutDepth, d_hole_plane);
     
-        ksEntityPtr sketch_d_hole;
-        ksSketchDefinitionPtr skDef_d_hole;
-        ksDocument2DPtr doc2d_d_hole;
+    ksEntityPtr sketch_d_hole;
+    ksSketchDefinitionPtr skDef_d_hole;
+    ksDocument2DPtr doc2d_d_hole;
 
-        CreateSketchOnPlane(part, d_hole_plane, sketch_d_hole, skDef_d_hole, doc2d_d_hole);
-        doc2d_d_hole->ksCircle(0.0, 0.0, (double)int_thread / 2.0, 1);
-        FinishSketch(skDef_d_hole);
+    CreateSketchOnPlane(part, d_hole_plane, sketch_d_hole, skDef_d_hole, doc2d_d_hole);
+    doc2d_d_hole->ksCircle(0.0, 0.0, (double)int_thread / 2.0, 1);
+    FinishSketch(skDef_d_hole);
 
-        CreateCutExtrudeBlind(part, sketch_d_hole, cutDepth, po_z);
+    CreateCutExtrudeBlind(part, sketch_d_hole, cutDepth, po_z);
         
-        CreateCutExtrudeThroughAll(part, sketch_d_hole, po_z);
-        double thDiam = 0.0, thPitch = 0.0;
-        ParseThreadMetric(thread, thDiam, thPitch);
+    CreateCutExtrudeThroughAll(part, sketch_d_hole, po_z);
+    double thDiam = 0.0, thPitch = 0.0;
+    ParseThreadMetric(thread, thDiam, thPitch);
 
 
-        ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
-        int cnt = faces->GetCount();
-        ksEntityPtr lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt-2)) : nullptr;
-        lastFace->Putname(L"gnezdo_gr");
-        lastFace->Update();
 
-        lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt-3)) : nullptr;
-        lastFace->Putname(L"gnezdo_soo");
-        lastFace->Update();
 
-        lastFace = faces ? ksEntityPtr(faces->GetByIndex(7)) : nullptr;
-        lastFace->Putname(L"gnezdo_gr_niz");
-        lastFace->Update();
 
-        ksSelectionMngPtr sel = doc3D->GetSelectionMng();
-        sel->Select(lastFace);
 
-        part->Update();
-        doc3D->RebuildDocument();
+//грань для фаски снизу
+    ksEntityPtr chamferEntity = part->NewEntity(o3d_chamfer);
+    ksChamferDefinitionPtr chamferDef = chamferEntity->GetDefinition();
+    
 
-        if (sborka == true) outDoc3D = doc3D;
+    ksEntityCollectionPtr chamferEdges(chamferDef->array());
 
+
+    ksEntityCollectionPtr faces = part->EntityCollection(o3d_face);
+    faces->refresh();
+
+    ksEntityPtr face = faces->GetByIndex(7);
+    if (!face) return false;
+
+    ksFaceDefinitionPtr faceDef = face->GetDefinition();
+    if (!faceDef) return false;
+
+    //IDispatchPtr dispEdges = faceDef->EdgeCollection(); 
+    //if (!dispEdges) return false;
+
+    ksEdgeCollectionPtr faceEdges = faceDef->EdgeCollection();
+
+    faceEdges->refresh();
+    int n = faceEdges->GetCount();
+
+    ksSelectionMngPtr sel = doc3D->GetSelectionMng();
+
+    IDispatchPtr dispEdge = faceEdges->GetByIndex(n - 4);
+    chamferEdges->Add(dispEdge);
+    chamferDef->SetChamferParam(VARIANT_FALSE, 0.5, 0.5);
+    
+
+    //фаска сверху
+
+    int cnt = faces->GetCount();
+
+    face = faces->GetByIndex(cnt - 1);
+    faceDef = face->GetDefinition();
+    faceEdges = faceDef->EdgeCollection();
+
+    dispEdge = faceEdges->First();
+    chamferEdges->Add(dispEdge);
+    //sel->Select(dispEdge);
+
+    chamferEntity->Create();
+    
+    
+
+    ksEntityPtr lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt-2)) : nullptr;
+    lastFace->Putname(L"gnezdo_gr");
+    lastFace->Update();
+
+    lastFace = faces ? ksEntityPtr(faces->GetByIndex(cnt-3)) : nullptr;
+    lastFace->Putname(L"gnezdo_soo");
+    lastFace->Update();
+
+    lastFace = faces ? ksEntityPtr(faces->GetByIndex(7)) : nullptr;
+    lastFace->Putname(L"gnezdo_gr_niz");
+    lastFace->Update();
+
+    part->Update();
+    doc3D->RebuildDocument();
+
+    if (sborka == true) outDoc3D = doc3D;
 
     return true;
 }

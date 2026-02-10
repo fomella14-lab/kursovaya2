@@ -184,7 +184,6 @@
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="Building.h" />
     <ClInclude Include="CGaikaDlg.h" />
     <ClInclude Include="CGnezdoDlg.h" />
     <ClInclude Include="CKompasSession.h" />
@@ -204,7 +203,6 @@
     <ClInclude Include="targetver.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Building.cpp" />
     <ClCompile Include="CGaikaDlg.cpp" />
     <ClCompile Include="CGnezdoDlg.cpp" />
     <ClCompile Include="CKompasSession.cpp" />

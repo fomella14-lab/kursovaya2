@@ -96,7 +96,7 @@ void Ckursovaya2View::Dump(CDumpContext& dc) const
 	CView::Dump(dc);
 }
 
-Ckursovaya2Doc* Ckursovaya2View::GetDocument() const // встроена неотлаженная версия
+Ckursovaya2Doc* Ckursovaya2View::GetDocument() const
 {
 	ASSERT(m_pDocument->IsKindOf(RUNTIME_CLASS(Ckursovaya2Doc)));
 	return (Ckursovaya2Doc*)m_pDocument;

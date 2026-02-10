@@ -1,4 +1,0 @@
-
-#pragma once
-#include "pch.h"  
-void BuildSborkaInKompas(int tpsize, CString diam_param, int d, int d1, float d2, int rez1, float rez2, float D, int D1, int L_max,int B, int B1, int shaiba1, int shaiba2);

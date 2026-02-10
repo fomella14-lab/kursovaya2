@@ -63,9 +63,6 @@
     <ClInclude Include="CGnezdoDlg.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
-    <ClInclude Include="Building.h">
-      <Filter>Файлы заголовков</Filter>
-    </ClInclude>
     <ClInclude Include="CSborkaDlg.h">
       <Filter>Файлы заголовков</Filter>
     </ClInclude>
@@ -108,9 +105,6 @@
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="CGnezdoDlg.cpp">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
-    <ClCompile Include="Building.cpp">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
     <ClCompile Include="CSborkaDlg.cpp">
